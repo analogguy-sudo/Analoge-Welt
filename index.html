@@ -291,8 +291,9 @@
              hyphens: manual; -webkit-hyphens: manual; overflow-wrap: break-word; }
   .hb-flow h2, .hb-flow h3, .hb-flow h4 { font-family: "Lora", Georgia, serif; font-weight: 600; line-height: 1.2; break-after: avoid; }
   .hb-flow h2 { break-before: column; font-size: 1.85em; padding-top: calc(var(--ch) * .2); margin: 0 0 .7em; }
-  .hb-flow h3 { font-size: 1.32em; margin: 1.1em 0 .4em; }
-  .hb-flow h4 { font-size: 1.1em; margin: .9em 0 .3em; }
+  .hb-flow h3 { font-size: 1.42em; margin: 1.1em 0 .55em; padding-bottom: .3em; border-bottom: 1.5px solid var(--ink); }
+  .hb-flow h3 .hn { font-family: "Inter", var(--sans); font-weight: 600; font-size: .78em; color: var(--ink-2); margin-right: .3em; }
+  .hb-flow h4 { font-size: 1.14em; margin: 1em 0 .35em; padding-left: .45em; border-left: 3px solid var(--ink); line-height: 1.25; }
   .hb-flow p { margin: 0 0 .65em; text-align: left; orphans: 2; widows: 2; }
   .hb-flow ul, .hb-flow ol { padding-left: 1.2em; margin: .3em 0 .7em; }
   .hb-flow li { margin-bottom: .3em; }
@@ -311,7 +312,13 @@
   .hb-part p { text-align: center; hyphens: manual; -webkit-hyphens: manual; }
   .hb-titlepage p { text-align: center; }
   .hb-end { height: 1px; }
-  .hb-flow .hb-brk { break-before: column; }   /* von hbKeepTogether gesetzt */
+  .hb-flow .hb-brk, .hb-flow .hb-brk2, .hb-flow .hb-neu { break-before: column; }
+  .hb-flow li, .hb-flow .tablewrap, .hb-flow tr { break-inside: avoid; -webkit-column-break-inside: avoid; }
+  .hb-flow .tablewrap.hb-tsplit { break-inside: auto; -webkit-column-break-inside: auto; }   /* große Tabellen dürfen zwischen Zeilen umbrechen */
+  /* Etwas enger gesetzte Kapitel, damit kein kurzer Rest allein auf einer Seite steht (Schrift bleibt gleich) */
+  .hb-flow p.hb-eng1 { margin-bottom: .45em; } .hb-flow .hb-eng1 li { margin-bottom: .18em; } .hb-flow figure.hb-fig.hb-eng1 img { width: 90%; }
+  .hb-flow p.hb-eng2 { margin-bottom: .32em; } .hb-flow .hb-eng2 li { margin-bottom: .1em; } .hb-flow figure.hb-fig.hb-eng2 img { width: 80%; }
+  .hb-flow .hb-eng3 { line-height: 1.46; } .hb-flow p.hb-eng3 { margin-bottom: .25em; } .hb-flow .hb-eng3 li { margin-bottom: .05em; } .hb-flow figure.hb-fig.hb-eng3 img { width: 70%; }   /* von hbKeepTogether gesetzt */
   .hb-slice > :first-child { margin-top: var(--first-mt, 0) !important; }   /* gleicher Abstand oben wie im ganzen Buch */
   .hb-slice > :first-child { break-before: auto !important; -webkit-column-break-before: auto !important; }   /* sonst setzt Safari/WebKit eine leere Spalte davor */
   /* Abbildungen: nie über zwei Seiten, Unterschrift klar vom Text abgesetzt (auch im Schwarzweißdruck) */
@@ -1220,7 +1227,7 @@ function mdToHtml(src) {
 }
 
 // Seitenverhältnis der Zeichnungen, damit der Seitenumbruch schon vor dem Laden der Bilder stimmt
-const HB_SKIZZEN = {"abfotografieren-aufbau":[480,522],"abzug-schalen":[480,226],"belichtung-drei-regler":[480,452],"belichtungsreihe":[480,252],"belichtungsspielraum":[480,300],"dunkelkammer-grundriss":[480,384],"entwicklung-n":[480,394],"farbfilter-himmel":[480,216],"farbtemperatur":[480,270],"filterfaktor":[480,350],"gegenlicht":[480,340],"gradation":[480,362],"messung-nebel":[480,724],"mittelformat-formate":[480,342],"negative-lesen":[480,226],"probestreifen":[480,276],"schaerfentiefe":[480,324],"sunny-16":[480,382],"sw-entwicklung-ablauf":[480,376],"vergroesserer-aufbau":[480,752],"zonensystem-zonen":[480,262]};
+const HB_SKIZZEN = {"abfotografieren-aufbau":[480,489],"abzug-schalen":[480,226],"belichtung-drei-regler":[480,452],"belichtungsreihe":[480,252],"belichtungsspielraum":[480,300],"dunkelkammer-grundriss":[480,384],"entwicklung-n":[480,394],"farbfilter-himmel":[480,203],"farbtemperatur":[480,233],"filterfaktor":[480,350],"gegenlicht":[480,327],"gradation":[480,362],"messung-nebel":[480,724],"mittelformat-formate":[480,194],"negative-lesen":[480,213],"probestreifen":[480,276],"push-pull":[480,388],"schaerfentiefe":[480,324],"sunny-16":[480,382],"sw-entwicklung-ablauf":[480,376],"vergroesserer-aufbau":[480,719],"zonensystem-zonen":[480,262]};
 function renderHandbuch(md) {
   const body = $("#hb-body");
   body.innerHTML = mdToHtml(md) + '<div class="hb-end"></div>';
@@ -1247,10 +1254,18 @@ function renderHandbuch(md) {
     if (!m) return;
     const [w, h] = HB_SKIZZEN[m[1]] || [480, 360];
     const f = document.createElement("figure"); f.className = "hb-fig";
-    f.innerHTML = `<img src="skizzen/${m[1]}.svg?v=1" alt="${esc(m[2])}" width="${w}" height="${h}" style="aspect-ratio:${w}/${h}">` +
+    f.innerHTML = `<img src="skizzen/${m[1]}.svg?v=2" alt="${esc(m[2])}" width="${w}" height="${h}" style="aspect-ratio:${w}/${h}">` +
       `<figcaption><b>Abb. ${++abb}</b> · ${esc(m[2])}</figcaption>`;
     p.replaceWith(f);
   });
+  // „[Neue Seite]“ im Text: der folgende Block beginnt auf einer neuen Seite
+  body.querySelectorAll("p").forEach((p) => { if (/^\\?\[Neue Seite\\?\]$/.test(p.textContent.trim())) { p.nextElementSibling?.classList.add("hb-neu"); p.remove(); } });
+  // Kapitel nummerieren: Teil 1 → 1.1, 1.2 … (Anhang ohne Nummer)
+  { let teil = 0, kap = 0;
+    body.querySelectorAll("h2, h3").forEach((h) => {
+      if (h.tagName === "H2") { const m = h.textContent.match(/^Teil\s+(\d+)/); teil = m ? +m[1] : 0; kap = 0; return; }
+      if (teil) h.insertAdjacentHTML("afterbegin", `<span class="hn">${teil}.${++kap}</span> `);
+    }); }
   // Inhaltsverzeichnis: Teile als Gruppen, Kapitel darunter
   let toc = '<option value="">Inhalt: Kapitel wählen …</option>', open = false;
   body.querySelectorAll("h2, h3").forEach((h) => {
@@ -1322,59 +1337,149 @@ function hbLayout(force) {
 // rutscht die Überschrift mit (ebenso Einleitungssätze mit Doppelpunkt und Tabellenköpfe ohne Zeilen).
 // Der Spaltenumbruch des Browsers beachtet „break-after: avoid“ nicht zuverlässig, deshalb wird hier nachgemessen.
 function hbKeepTogether(body) {
-  body.querySelectorAll(".hb-brk").forEach((el) => el.classList.remove("hb-brk"));
-  const key = "hbBrk5:" + hbHash + ":" + [HB.mode, HB.W, HB.H].join("x");
+  body.querySelectorAll(".hb-brk, .hb-brk2, .hb-eng1, .hb-eng2, .hb-eng3").forEach((el) => el.classList.remove("hb-brk", "hb-brk2", "hb-eng1", "hb-eng2", "hb-eng3"));
+  const key = "hbBrk11:" + hbHash + ":" + [HB.mode, HB.W, HB.H].join("x");
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch {}
-  const kids = [...body.children];
-  if (Array.isArray(saved)) { saved.forEach((i) => kids[i]?.classList.add("hb-brk")); return; }
+  let kids = [...body.children];
+  { const ch = body.getBoundingClientRect().height; kids.forEach((el) => { if (el.classList.contains("tablewrap")) el.classList.toggle("hb-tsplit", el.getBoundingClientRect().height > ch * 0.5); }); }
+  // Liste ab Punkt idx in eine zweite Liste teilen (Safari bricht nicht vor einzelnen Listenpunkten um)
+  const splitList = (k, idx) => { const list = kids[k], rest = list.cloneNode(false);
+    while (list.children[idx]) rest.appendChild(list.children[idx]);
+    if (list.tagName === "OL") rest.start = (list.start || 1) + idx;
+    list.after(rest); kids = [...body.children]; return rest; };
+  const splits = [];
+  if (saved && saved.b) {
+    (saved.s || []).forEach(([k, idx]) => { if (kids[k] && kids[k].children[idx]) splitList(k, idx); });
+    saved.b.forEach((i) => kids[i]?.classList.add("hb-brk")); saved.b2.forEach((i) => kids[i]?.classList.add("hb-brk2"));
+    saved.e.forEach(([i, l]) => kids[i]?.classList.add("hb-eng" + l)); return;
+  }
   const range = document.createRange();
+  const pageOfX = (x) => Math.floor((x - body.getBoundingClientRect().left + 2) / HB.stride);
   const pages = (el) => {
-    const bl = body.getBoundingClientRect().left;
     range.selectNodeContents(el);
-    const ps = [...range.getClientRects()].filter((r) => r.width && r.height).map((r) => Math.floor((r.left - bl + 2) / HB.stride));
-    return ps.length ? ps : [Math.floor((el.getBoundingClientRect().left - bl + 2) / HB.stride)];
+    const ps = [...range.getClientRects()].filter((r) => r.width && r.height).map((r) => pageOfX(r.left));
+    return ps.length ? ps : [pageOfX(el.getBoundingClientRect().left)];
   };
   const isHead = (el) => /^H[234]$/.test(el.tagName);
   const isLead = (el) => el.tagName === "P" && /:\s*$/.test(el.textContent) && el.textContent.length < 220 &&
     el.nextElementSibling && /^(UL|OL|DIV)$/.test(el.nextElementSibling.tagName);
   const glue = (el) => isHead(el) || isLead(el);
-  const marks = [];
-  // Kapitel beginnen immer auf einer neuen Seite (außer direkt nach Titel- oder Teil-Seite, die enden ohnehin mit Seitenwechsel)
-  kids.forEach((el, i) => {
-    if (el.tagName !== "H3" || i === 0) return;
-    const prev = kids[i - 1];
-    if (prev.classList.contains("hb-part") || prev.classList.contains("hb-titlepage")) return;
-    el.classList.add("hb-brk"); marks.push(i);
-  });
   const colH = body.getBoundingClientRect().height, bodyTop = () => body.getBoundingClientRect().top;
-  for (let i = 0; i < kids.length - 1; i++) {
-    const el = kids[i];
-    let orphan = false;
-    // Unterkapitel nie im unteren Drittel einer Seite beginnen
-    if (el.tagName === "H4") {
-      const r = el.getClientRects()[0];
-      if (r && r.top - bodyTop() > colH * 0.62) orphan = true;
+  // Alle Umbruchregeln (neu) setzen
+  function rules() {
+    kids.forEach((el) => el.classList.remove("hb-brk"));
+    for (let i = 0; i < kids.length - 1; i++) {
+      const el = kids[i];
+      // Kapitel beginnen immer auf einer neuen Seite (außer direkt nach der Teil- oder Titelseite)
+      if (el.tagName === "H3" && i > 0 && !kids[i - 1].classList.contains("hb-part") && !kids[i - 1].classList.contains("hb-titlepage")) { el.classList.add("hb-brk"); continue; }
+      // Zusammenhängendes nicht zerreißen: ein Unterkapitel, das ganz auf eine Seite passt, oder eine kurze Liste
+      // samt Einleitung („…:“) beginnt lieber auf einer neuen Seite, als geteilt zu werden
+      if (el.tagName === "H4" || isLead(el)) {
+        let e = i + 1;
+        if (el.tagName === "H4") while (e < kids.length && !/^H[34]$/.test(kids[e].tagName) && !kids[e].classList.contains("hb-part") && !kids[e].classList.contains("hb-end") && !kids[e].classList.contains("hb-neu")) e++;
+        else e = /^(UL|OL)$/.test(kids[i + 1].tagName) ? i + 2 : i + 1;
+        const last = kids[e - 1], r0 = el.getClientRects()[0];
+        const lastR = last.tagName === "FIGURE" ? last.getBoundingClientRect() : (range.selectNodeContents(last), [...range.getClientRects()].filter((q) => q.width && q.height).pop());
+        const p0 = Math.min(...pages(el)), p1 = Math.max(...pages(last));
+        if (e > i + 1 && r0 && lastR && p1 > p0 && r0.top - bodyTop() > colH * 0.25) {   // weiter oben: die Seite bliebe fast leer
+          const height = (p1 - p0) * colH + (lastR.bottom - bodyTop()) - (r0.top - bodyTop());
+          if (height <= colH * (el.tagName === "H4" ? 0.98 : 0.4)) { el.classList.add("hb-brk"); continue; }
+        }
+      }
+      let orphan = false;
+      // Unterkapitel nie im unteren Drittel einer Seite beginnen
+      if (el.tagName === "H4") {
+        const r = el.getClientRects()[0];
+        if (r && r.top - bodyTop() > colH * 0.62) orphan = true;
+      }
+      if (!orphan && glue(el)) {
+        const last = Math.max(...pages(el)), nxt = kids[i + 1], np = pages(nxt), first = Math.min(...np);
+        // Allein am Seitenende, oder nur eine einzige Zeile Text darunter (bei mehrzeiligem Text)
+        orphan = first > last || (first === last && hbLinesOn(nxt, last, body) < 2 && hbLinesOn(nxt, null, body) >= 2);
+      } else if (el.classList.contains("tablewrap")) {   // Tabellenkopf ohne Zeile darunter
+        const head = el.querySelector("thead"), row = el.querySelector("tbody tr");
+        if (head && row) orphan = Math.min(...pages(row)) > Math.max(...pages(head));
+      }
+      if (!orphan) continue;
+      // Gleich mitnehmen: Überschriften/Einleitungen direkt davor auf derselben Seite
+      let t = i;
+      const pg = Math.min(...pages(el));
+      while (t > 0 && glue(kids[t - 1]) && Math.max(...pages(kids[t - 1])) === pg) t--;
+      // Steht der Block schon oben auf der Seite, hilft ein Umbruch nicht
+      const prev = kids[t - 1];
+      if (!prev || Math.max(...pages(prev)) < pg) continue;
+      kids[t].classList.add("hb-brk");
     }
-    if (!orphan && glue(el)) {
-      const last = Math.max(...pages(el)), nxt = kids[i + 1], np = pages(nxt), first = Math.min(...np);
-      // Allein am Seitenende, oder nur eine einzige Zeile Text darunter (bei mehrzeiligem Text)
-      orphan = first > last || (first === last && hbLinesOn(nxt, last, body) < 2 && hbLinesOn(nxt, null, body) >= 2);
-    } else if (el.classList.contains("tablewrap")) {   // Tabellenkopf ohne Zeile darunter
-      const head = el.querySelector("thead"), row = el.querySelector("tbody tr");
-      if (head && row) orphan = Math.min(...pages(row)) > Math.max(...pages(head));
-    }
-    if (!orphan) continue;
-    // Gleich mitnehmen: Überschriften/Einleitungen direkt davor auf derselben Seite
-    let t = i;
-    const pg = Math.min(...pages(el));
-    while (t > 0 && glue(kids[t - 1]) && Math.max(...pages(kids[t - 1])) === pg) t--;
-    // Steht der Block schon oben auf der Seite, hilft ein Umbruch nicht
-    const prev = kids[t - 1];
-    if (!prev || Math.max(...pages(prev)) < pg) continue;
-    kids[t].classList.add("hb-brk"); marks.push(t);
   }
-  try { localStorage.setItem(key, JSON.stringify(marks)); } catch {}
+  // Kapitelenden, die nur mit ein paar Zeilen allein auf eine neue Seite überlaufen
+  const isEnd = (el) => el.tagName === "H3" || el.classList.contains("hb-part") || el.classList.contains("hb-end") || el.classList.contains("hb-neu");
+  function shortTails() {
+    const out = [];
+    for (let s = 0; s < kids.length; s++) {
+      if (kids[s].tagName !== "H3") continue;
+      let e = s + 1; while (e < kids.length && !isEnd(kids[e])) e++;
+      const lp = Math.max(...pages(kids[e - 1])); if (lp === Math.min(...pages(kids[s]))) continue;
+      if (kids[e] && !kids[e].classList.contains("hb-end") && Math.min(...pages(kids[e])) === lp) continue;   // nächstes Kapitel füllt die Seite
+      let h = 0;
+      for (let k = s; k < e; k++) {
+        const rs = kids[k].tagName === "FIGURE" ? [kids[k].getBoundingClientRect()] : (range.selectNodeContents(kids[k]), [...range.getClientRects()]);
+        for (const q of rs) if (q.width && q.height && pageOfX(q.left) === lp) h = Math.max(h, q.bottom - bodyTop());
+      }
+      if (h / colH < 0.22) out.push({ s, e, lp });
+    }
+    return out;
+  }
+  rules();
+  // 1. Solche Kapitel stufenweise enger setzen (Abstände, Zeichnungen etwas schmaler; die Schrift bleibt gleich)
+  const lvl = new Map();
+  for (let round = 0; round < 8; round++) {
+    const tails = shortTails().filter(({ s }) => (lvl.get(s) || 0) < 3); if (!tails.length) break;
+    for (const { s, e } of tails) { const l = (lvl.get(s) || 0) + 1; lvl.set(s, l);
+      for (let k = s; k < e; k++) { kids[k].classList.remove("hb-eng1", "hb-eng2", "hb-eng3"); kids[k].classList.add("hb-eng" + l); } }
+    rules();
+  }
+  for (const { s, e } of shortTails()) if (lvl.get(s) >= 3) { for (let k = s; k < e; k++) kids[k].classList.remove("hb-eng1", "hb-eng2", "hb-eng3"); lvl.delete(s); }
+  rules();
+  // 2. Reicht das nicht: von der vorletzten Seite ein Unterkapitel oder einen Absatz mitnehmen (nur wenn es wirklich hilft)
+  const doneT = new Set();
+  for (let round = 0; round < 12; round++) {
+    const tt = shortTails().find((x) => !doneT.has(kids[x.s])); if (!tt) break;
+    const { s, e, lp } = tt; doneT.add(kids[s]);
+    const top = bodyTop(), cands = [];
+    const consider = (el, k, li) => { const r = el.getClientRects()[0];
+      if (r && pageOfX(r.left) === lp - 1) { const y = (r.top - top) / colH; if (y >= 0.5 && y <= 0.9) cands.push({ k, li, head: el.tagName === "H4" }); } };
+    for (let k = s + 1; k < e; k++) {
+      if (/^(UL|OL)$/.test(kids[k].tagName)) [...kids[k].children].forEach((li, j) => { if (j > 0) consider(li, k, j); });
+      else consider(kids[k], k, 0);
+    }
+    if (!cands.length) continue;
+    const pick = cands.find((c) => c.head) || cands[0];
+    let undo, t = pick.k;
+    if (pick.li) {   // Liste teilen, der zweite Teil beginnt auf der neuen Seite
+      const list = kids[t], rest = splitList(t, pick.li); rest.classList.add("hb-brk2");
+      undo = () => { while (rest.firstChild) list.appendChild(rest.firstChild); rest.remove(); kids = [...body.children]; };
+      splits.push([t, pick.li]);
+    } else {
+      while (t > s + 1 && glue(kids[t - 1]) && pageOfX(kids[t - 1].getClientRects()[0].left) === lp - 1) t--;
+      const el = kids[t]; el.classList.add("hb-brk2"); undo = () => el.classList.remove("hb-brk2");
+    }
+    rules();
+    const sEl = kids[s]; let s2 = kids.indexOf(sEl), e2 = s2 + 1; while (e2 < kids.length && !isEnd(kids[e2])) e2++;
+    if (Math.max(...pages(kids[e2 - 1])) > lp || shortTails().some((x) => x.s === s2)) { undo(); if (pick.li) splits.pop(); rules(); }
+  }
+  for (let i = 1; i < kids.length; i++) {
+    const fig = kids[i]; if (fig.tagName !== "FIGURE" || /hb-eng/.test(fig.className)) continue;
+    let h = i - 1; while (h > 0 && glue(kids[h])) h--;
+    const fp = Math.min(...pages(fig)), pp = Math.max(...pages(kids[h])); if (pp >= fp) continue;
+    let ok = false;
+    for (const l of [1, 2, 3]) { fig.classList.remove("hb-eng1", "hb-eng2", "hb-eng3"); fig.classList.add("hb-eng" + l); rules();
+      if (Math.max(...pages(fig)) <= pp) { ok = true; break; } }
+    if (!ok) { fig.classList.remove("hb-eng1", "hb-eng2", "hb-eng3"); rules(); }
+  }
+  const idx = (c) => kids.map((el, i) => (el.classList.contains(c) ? i : -1)).filter((i) => i >= 0);
+  const eng = kids.map((el, i) => [i, el.classList.contains("hb-eng1") ? 1 : el.classList.contains("hb-eng2") ? 2 : el.classList.contains("hb-eng3") ? 3 : 0]).filter(([, l]) => l);
+  try { localStorage.setItem(key, JSON.stringify({ s: splits, b: idx("hb-brk"), b2: idx("hb-brk2"), e: eng })); } catch {}
 }
 // Wie viele Textzeilen eines Blocks liegen auf einer Seite (oder insgesamt, page = null)?
 function hbLinesOn(el, page, body) {
