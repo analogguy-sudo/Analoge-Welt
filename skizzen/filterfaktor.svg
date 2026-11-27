@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 350" role="img" aria-label="Filterfaktor: wie viel Licht ein Filter schluckt und wie du ausgleichst" font-family="Inter, sans-serif">
+<defs>
+<linearGradient id="plast" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>
+<radialGradient id="kugel" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+<radialGradient id="sonne" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d6d6d6"/></radialGradient>
+<filter id="sh" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="2" flood-color="#000" flood-opacity=".22"/></filter>
+</defs>
+<text x="240" y="22" text-anchor="middle" font-size="13" font-weight="600" fill="#1b1b1b">Ein Filter schluckt Licht. Der Faktor sagt, wie viel.</text>
+<text x="88" y="52" text-anchor="middle" font-size="11" font-weight="600" fill="#555">Licht</text><text x="196" y="52" text-anchor="middle" font-size="11" font-weight="600" fill="#555">Filter</text><text x="262" y="52" text-anchor="middle" font-size="11" font-weight="600" fill="#555">durch</text><text x="400" y="52" text-anchor="middle" font-size="11" font-weight="600" fill="#555">Ausgleich</text>
+<rect x="6" y="62" width="468" height="74" rx="8" fill="#fff" stroke="#555" stroke-width="1.2" filter="url(#sh)"/>
+<line x1="40" y1="72.0" x2="158" y2="72.0" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 72.0 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="79.5" x2="158" y2="79.5" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 79.5 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="87.0" x2="158" y2="87.0" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 87.0 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="94.5" x2="158" y2="94.5" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 94.5 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="102.0" x2="158" y2="102.0" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 102.0 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="109.5" x2="158" y2="109.5" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 109.5 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="117.0" x2="158" y2="117.0" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 117.0 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="124.5" x2="158" y2="124.5" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 124.5 l-10 -5 v10 z" fill="#9a9a9a"/>
+<rect x="176" y="68" width="40" height="62" rx="6" fill="rgb(215,215,215)" stroke="#333" stroke-width="1.6" filter="url(#sh)"/><rect x="176" y="68" width="40" height="62" rx="6" fill="url(#plast)"/><text x="196" y="105" text-anchor="middle" font-size="15" font-weight="600" fill="#1b1b1b">2×</text>
+<line x1="222" y1="84" x2="304" y2="84" stroke="#333" stroke-width="1.4"/><path d="M312 84 l-10 -5 v10 z" fill="#333"/>
+<line x1="222" y1="94" x2="304" y2="94" stroke="#333" stroke-width="1.4"/><path d="M312 94 l-10 -5 v10 z" fill="#333"/>
+<line x1="222" y1="104" x2="304" y2="104" stroke="#333" stroke-width="1.4"/><path d="M312 104 l-10 -5 v10 z" fill="#333"/>
+<line x1="222" y1="114" x2="304" y2="114" stroke="#333" stroke-width="1.4"/><path d="M312 114 l-10 -5 v10 z" fill="#333"/>
+<text x="224" y="128" text-anchor="start" font-size="10" font-weight="400" fill="#555">Hälfte kommt durch</text>
+<text x="400" y="94" text-anchor="middle" font-size="16" font-weight="600" fill="#1b1b1b">+1 Stufe</text><text x="400" y="114" text-anchor="middle" font-size="13" font-weight="400" fill="#555">1/250 → 1/125</text>
+<rect x="6" y="146" width="468" height="74" rx="8" fill="#fff" stroke="#555" stroke-width="1.2" filter="url(#sh)"/>
+<line x1="40" y1="156.0" x2="158" y2="156.0" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 156.0 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="163.5" x2="158" y2="163.5" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 163.5 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="171.0" x2="158" y2="171.0" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 171.0 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="178.5" x2="158" y2="178.5" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 178.5 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="186.0" x2="158" y2="186.0" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 186.0 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="193.5" x2="158" y2="193.5" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 193.5 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="201.0" x2="158" y2="201.0" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 201.0 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="208.5" x2="158" y2="208.5" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 208.5 l-10 -5 v10 z" fill="#9a9a9a"/>
+<rect x="176" y="152" width="40" height="62" rx="6" fill="rgb(160,160,160)" stroke="#333" stroke-width="1.6" filter="url(#sh)"/><rect x="176" y="152" width="40" height="62" rx="6" fill="url(#plast)"/><text x="196" y="189" text-anchor="middle" font-size="15" font-weight="600" fill="#fff">4×</text>
+<line x1="222" y1="178" x2="304" y2="178" stroke="#333" stroke-width="1.4"/><path d="M312 178 l-10 -5 v10 z" fill="#333"/>
+<line x1="222" y1="188" x2="304" y2="188" stroke="#333" stroke-width="1.4"/><path d="M312 188 l-10 -5 v10 z" fill="#333"/>
+<text x="224" y="212" text-anchor="start" font-size="10" font-weight="400" fill="#555">Viertel kommt durch</text>
+<text x="400" y="178" text-anchor="middle" font-size="16" font-weight="600" fill="#1b1b1b">+2 Stufen</text><text x="400" y="198" text-anchor="middle" font-size="13" font-weight="400" fill="#555">1/250 → 1/60</text>
+<rect x="6" y="230" width="468" height="74" rx="8" fill="#fff" stroke="#555" stroke-width="1.2" filter="url(#sh)"/>
+<line x1="40" y1="240.0" x2="158" y2="240.0" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 240.0 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="247.5" x2="158" y2="247.5" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 247.5 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="255.0" x2="158" y2="255.0" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 255.0 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="262.5" x2="158" y2="262.5" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 262.5 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="270.0" x2="158" y2="270.0" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 270.0 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="277.5" x2="158" y2="277.5" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 277.5 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="285.0" x2="158" y2="285.0" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 285.0 l-10 -5 v10 z" fill="#9a9a9a"/>
+<line x1="40" y1="292.5" x2="158" y2="292.5" stroke="#9a9a9a" stroke-width="1.4"/><path d="M166 292.5 l-10 -5 v10 z" fill="#9a9a9a"/>
+<rect x="176" y="236" width="40" height="62" rx="6" fill="rgb(105,105,105)" stroke="#333" stroke-width="1.6" filter="url(#sh)"/><rect x="176" y="236" width="40" height="62" rx="6" fill="url(#plast)"/><text x="196" y="273" text-anchor="middle" font-size="15" font-weight="600" fill="#fff">8×</text>
+<line x1="222" y1="267" x2="304" y2="267" stroke="#333" stroke-width="1.4"/><path d="M312 267 l-10 -5 v10 z" fill="#333"/>
+<text x="224" y="296" text-anchor="start" font-size="10" font-weight="400" fill="#555">Achtel kommt durch</text>
+<text x="400" y="262" text-anchor="middle" font-size="16" font-weight="600" fill="#1b1b1b">+3 Stufen</text><text x="400" y="282" text-anchor="middle" font-size="13" font-weight="400" fill="#555">1/250 → 1/30</text>
+<text x="240" y="320" text-anchor="middle" font-size="12" font-weight="400" fill="#555">Beispiel: gemessen 1/250 ohne Filter. Mit Filter länger belichten.</text>
+<text x="240" y="338" text-anchor="middle" font-size="12" font-weight="400" fill="#555">Nikon FE und Canon AV-1 rechnen das selbst ein, der Handmesser nicht.</text>
+</svg>

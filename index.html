@@ -314,8 +314,12 @@
   .hb-flow .hb-brk { break-before: column; }   /* von hbKeepTogether gesetzt */
   .hb-slice > :first-child { margin-top: var(--first-mt, 0) !important; }   /* gleicher Abstand oben wie im ganzen Buch */
   .hb-slice > :first-child { break-before: auto !important; -webkit-column-break-before: auto !important; }   /* sonst setzt Safari/WebKit eine leere Spalte davor */
-  .hb-flow figure.hb-sketch { width: 72%; margin: .6em auto .3em; break-inside: avoid; }
-  .hb-flow figure.hb-sketch img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 760; }
+  /* Abbildungen: nie über zwei Seiten, Unterschrift klar vom Text abgesetzt (auch im Schwarzweißdruck) */
+  .hb-flow figure.hb-fig { margin: .9em 0 1em; break-inside: avoid; -webkit-column-break-inside: avoid; page-break-inside: avoid; }
+  .hb-flow figure.hb-fig img { display: block; margin: 0 auto; width: 100%; height: auto; max-height: calc(var(--ch) * .66); object-fit: contain; }
+  .hb-flow figure.hb-fig figcaption { width: 76%; margin: .6em auto 0; padding-top: .45em; border-top: 1px solid #b9ab97;
+    font-size: .78em; line-height: 1.35; text-align: center; color: var(--ink-2); }
+  .hb-flow figure.hb-fig figcaption b { color: var(--ink); font-weight: 600; }
   .hb-flash { animation: hbflash 2.2s ease-out; }
   @keyframes hbflash { from { background: rgba(224,145,47,.45); } to { background: transparent; } }
 
@@ -1215,6 +1219,8 @@ function mdToHtml(src) {
   return out.join("\n");
 }
 
+// Seitenverhältnis der Zeichnungen, damit der Seitenumbruch schon vor dem Laden der Bilder stimmt
+const HB_SKIZZEN = {"abfotografieren-aufbau":[480,522],"abzug-schalen":[480,226],"belichtung-drei-regler":[480,452],"belichtungsreihe":[480,252],"belichtungsspielraum":[480,300],"dunkelkammer-grundriss":[480,384],"entwicklung-n":[480,394],"farbfilter-himmel":[480,216],"farbtemperatur":[480,270],"filterfaktor":[480,350],"gegenlicht":[480,340],"gradation":[480,362],"messung-nebel":[480,724],"mittelformat-formate":[480,342],"negative-lesen":[480,226],"probestreifen":[480,276],"schaerfentiefe":[480,324],"sunny-16":[480,382],"sw-entwicklung-ablauf":[480,376],"vergroesserer-aufbau":[480,752],"zonensystem-zonen":[480,262]};
 function renderHandbuch(md) {
   const body = $("#hb-body");
   body.innerHTML = mdToHtml(md) + '<div class="hb-end"></div>';
@@ -1234,13 +1240,16 @@ function renderHandbuch(md) {
       const next = el.nextElementSibling; part.appendChild(el); el = next;
     }
   });
-  // Platzhalter „[Skizze: …]“ durch die Zeichnung ersetzen
+  // Platzhalter „[Abb: datei | Unterschrift]“ durch die Zeichnung mit nummerierter Unterschrift ersetzen
+  let abb = 0;
   body.querySelectorAll("p").forEach((p) => {
-    if (/^\\?\[Skizze: Objektmessung und Lichtmessung\\?\]$/.test(p.textContent.trim())) {
-      const f = document.createElement("figure"); f.className = "hb-sketch";
-      f.innerHTML = '<img src="handbuch-skizze-messung.svg?v=1" alt="Zwei Wege, Licht im Nebel zu messen: Objektmessung und Lichtmessung">';
-      p.replaceWith(f);
-    }
+    const m = p.textContent.trim().match(/^\\?\[Abb: ([a-z0-9-]+) \| (.+?)\\?\]$/);
+    if (!m) return;
+    const [w, h] = HB_SKIZZEN[m[1]] || [480, 360];
+    const f = document.createElement("figure"); f.className = "hb-fig";
+    f.innerHTML = `<img src="skizzen/${m[1]}.svg?v=1" alt="${esc(m[2])}" width="${w}" height="${h}" style="aspect-ratio:${w}/${h}">` +
+      `<figcaption><b>Abb. ${++abb}</b> · ${esc(m[2])}</figcaption>`;
+    p.replaceWith(f);
   });
   // Inhaltsverzeichnis: Teile als Gruppen, Kapitel darunter
   let toc = '<option value="">Inhalt: Kapitel wählen …</option>', open = false;
@@ -1314,7 +1323,7 @@ function hbLayout(force) {
 // Der Spaltenumbruch des Browsers beachtet „break-after: avoid“ nicht zuverlässig, deshalb wird hier nachgemessen.
 function hbKeepTogether(body) {
   body.querySelectorAll(".hb-brk").forEach((el) => el.classList.remove("hb-brk"));
-  const key = "hbBrk4:" + hbHash + ":" + [HB.mode, HB.W, HB.H].join("x");
+  const key = "hbBrk5:" + hbHash + ":" + [HB.mode, HB.W, HB.H].join("x");
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch {}
   const kids = [...body.children];
