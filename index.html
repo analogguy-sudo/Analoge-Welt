@@ -316,13 +316,13 @@
   .hb-flow li, .hb-flow .tablewrap, .hb-flow tr { break-inside: avoid; -webkit-column-break-inside: avoid; }
   .hb-flow .tablewrap.hb-tsplit { break-inside: auto; -webkit-column-break-inside: auto; }   /* große Tabellen dürfen zwischen Zeilen umbrechen */
   /* Etwas enger gesetzte Kapitel, damit kein kurzer Rest allein auf einer Seite steht (Schrift bleibt gleich) */
-  .hb-flow p.hb-eng1 { margin-bottom: .45em; } .hb-flow .hb-eng1 li { margin-bottom: .18em; } .hb-flow figure.hb-fig.hb-eng1 img { width: 90%; }
-  .hb-flow p.hb-eng2 { margin-bottom: .32em; } .hb-flow .hb-eng2 li { margin-bottom: .1em; } .hb-flow figure.hb-fig.hb-eng2 img { width: 80%; }
-  .hb-flow .hb-eng3 { line-height: 1.46; } .hb-flow p.hb-eng3 { margin-bottom: .25em; } .hb-flow .hb-eng3 li { margin-bottom: .05em; } .hb-flow figure.hb-fig.hb-eng3 img { width: 70%; }   /* von hbKeepTogether gesetzt */
+  .hb-flow p.hb-eng1 { margin-bottom: .45em; } .hb-flow .hb-eng1 li { margin-bottom: .18em; }
+  .hb-flow p.hb-eng2 { margin-bottom: .32em; } .hb-flow .hb-eng2 li { margin-bottom: .1em; }
+  .hb-flow .hb-eng3 { line-height: 1.46; } .hb-flow p.hb-eng3 { margin-bottom: .25em; } .hb-flow .hb-eng3 li { margin-bottom: .05em; }   /* von hbKeepTogether gesetzt */
   .hb-slice > :first-child { margin-top: var(--first-mt, 0) !important; }   /* gleicher Abstand oben wie im ganzen Buch */
   .hb-slice > :first-child { break-before: auto !important; -webkit-column-break-before: auto !important; }   /* sonst setzt Safari/WebKit eine leere Spalte davor */
   /* Abbildungen: nie über zwei Seiten, Unterschrift klar vom Text abgesetzt (auch im Schwarzweißdruck) */
-  .hb-flow figure.hb-fig { margin: .9em 0 1em; break-inside: avoid; -webkit-column-break-inside: avoid; page-break-inside: avoid; }
+  .hb-flow figure.hb-fig { margin: 1.4em 0 1.5em; break-inside: avoid; -webkit-column-break-inside: avoid; page-break-inside: avoid; }
   .hb-flow figure.hb-fig img { display: block; margin: 0 auto; width: 100%; height: auto; max-height: calc(var(--ch) * .66); object-fit: contain; }
   .hb-flow figure.hb-fig figcaption { width: 76%; margin: .6em auto 0; padding-top: .45em; border-top: 1px solid #b9ab97;
     font-size: .78em; line-height: 1.35; text-align: center; color: var(--ink-2); }
@@ -1227,7 +1227,7 @@ function mdToHtml(src) {
 }
 
 // Seitenverhältnis der Zeichnungen, damit der Seitenumbruch schon vor dem Laden der Bilder stimmt
-const HB_SKIZZEN = {"abfotografieren-aufbau":[480,489],"abzug-schalen":[480,226],"belichtung-drei-regler":[480,452],"belichtungsreihe":[480,252],"belichtungsspielraum":[480,300],"dunkelkammer-grundriss":[480,384],"entwicklung-n":[480,394],"farbfilter-himmel":[480,203],"farbtemperatur":[480,233],"filterfaktor":[480,350],"gegenlicht":[480,327],"gradation":[480,362],"messung-nebel":[480,724],"mittelformat-formate":[480,194],"negative-lesen":[480,213],"probestreifen":[480,276],"push-pull":[480,388],"schaerfentiefe":[480,324],"sunny-16":[480,382],"sw-entwicklung-ablauf":[480,376],"vergroesserer-aufbau":[480,719],"zonensystem-zonen":[480,262]};
+const HB_SKIZZEN = {"abfotografieren-aufbau":[532,525],"abzug-schalen":[532,262],"belichtung-drei-regler":[532,488],"belichtungsreihe":[532,288],"belichtungsspielraum":[532,336],"dunkelkammer-grundriss":[532,420],"entwicklung-n":[532,430],"farbfilter-himmel":[532,239],"farbtemperatur":[532,269],"filterfaktor":[532,386],"gegenlicht":[532,363],"gradation":[532,398],"messung-nebel":[532,760],"mittelformat-formate":[532,230],"negative-lesen":[532,249],"probestreifen":[532,312],"push-pull":[532,424],"schaerfentiefe":[532,360],"sunny-16":[532,418],"sw-entwicklung-ablauf":[532,412],"vergroesserer-aufbau":[532,755],"zonensystem-zonen":[532,298]};
 function renderHandbuch(md) {
   const body = $("#hb-body");
   body.innerHTML = mdToHtml(md) + '<div class="hb-end"></div>';
@@ -1254,7 +1254,7 @@ function renderHandbuch(md) {
     if (!m) return;
     const [w, h] = HB_SKIZZEN[m[1]] || [480, 360];
     const f = document.createElement("figure"); f.className = "hb-fig";
-    f.innerHTML = `<img src="skizzen/${m[1]}.svg?v=2" alt="${esc(m[2])}" width="${w}" height="${h}" style="aspect-ratio:${w}/${h}">` +
+    f.innerHTML = `<img src="skizzen/${m[1]}.svg?v=3" alt="${esc(m[2])}" width="${w}" height="${h}" style="aspect-ratio:${w}/${h}">` +
       `<figcaption><b>Abb. ${++abb}</b> · ${esc(m[2])}</figcaption>`;
     p.replaceWith(f);
   });
@@ -1338,7 +1338,7 @@ function hbLayout(force) {
 // Der Spaltenumbruch des Browsers beachtet „break-after: avoid“ nicht zuverlässig, deshalb wird hier nachgemessen.
 function hbKeepTogether(body) {
   body.querySelectorAll(".hb-brk, .hb-brk2, .hb-eng1, .hb-eng2, .hb-eng3").forEach((el) => el.classList.remove("hb-brk", "hb-brk2", "hb-eng1", "hb-eng2", "hb-eng3"));
-  const key = "hbBrk11:" + hbHash + ":" + [HB.mode, HB.W, HB.H].join("x");
+  const key = "hbBrk15:" + hbHash + ":" + [HB.mode, HB.W, HB.H].join("x");
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch {}
   let kids = [...body.children];
@@ -1447,28 +1447,35 @@ function hbKeepTogether(body) {
     const tt = shortTails().find((x) => !doneT.has(kids[x.s])); if (!tt) break;
     const { s, e, lp } = tt; doneT.add(kids[s]);
     const top = bodyTop(), cands = [];
+    const fillOf = (pg) => { let h = 0; for (const el of kids) { const rs = el.tagName === "FIGURE" ? [el.getBoundingClientRect()] : (range.selectNodeContents(el), [...range.getClientRects()]);
+      for (const q of rs) if (q.width && q.height && pageOfX(q.left) === pg) h = Math.max(h, q.bottom - bodyTop()); } return h / colH; };
+    const fill0 = fillOf(lp);
     const consider = (el, k, li) => { const r = el.getClientRects()[0];
-      if (r && pageOfX(r.left) === lp - 1) { const y = (r.top - top) / colH; if (y >= 0.5 && y <= 0.9) cands.push({ k, li, head: el.tagName === "H4" }); } };
+      if (r && pageOfX(r.left) === lp - 1) { const y = (r.top - top) / colH; if (y >= (el.tagName === "FIGURE" || el.classList.contains("tablewrap") ? 0.3 : 0.5) && y <= 0.95) cands.push({ k, li, y, head: el.tagName === "H4" }); } };
     for (let k = s + 1; k < e; k++) {
       if (/^(UL|OL)$/.test(kids[k].tagName)) [...kids[k].children].forEach((li, j) => { if (j > 0) consider(li, k, j); });
       else consider(kids[k], k, 0);
     }
-    if (!cands.length) continue;
-    const pick = cands.find((c) => c.head) || cands[0];
-    let undo, t = pick.k;
-    if (pick.li) {   // Liste teilen, der zweite Teil beginnt auf der neuen Seite
-      const list = kids[t], rest = splitList(t, pick.li); rest.classList.add("hb-brk2");
-      undo = () => { while (rest.firstChild) list.appendChild(rest.firstChild); rest.remove(); kids = [...body.children]; };
-      splits.push([t, pick.li]);
-    } else {
-      while (t > s + 1 && glue(kids[t - 1]) && pageOfX(kids[t - 1].getClientRects()[0].left) === lp - 1) t--;
-      const el = kids[t]; el.classList.add("hb-brk2"); undo = () => el.classList.remove("hb-brk2");
+    // Kandidaten nacheinander probieren: Überschriften zuerst, dann von oben nach unten
+    cands.sort((a, c) => (c.head - a.head) || (a.y - c.y));
+    for (const pick of cands) {
+      let undo, t = pick.k;
+      if (pick.li) {   // Liste teilen, der zweite Teil beginnt auf der neuen Seite
+        const list = kids[t], rest = splitList(t, pick.li); rest.classList.add("hb-brk2");
+        undo = () => { while (rest.firstChild) list.appendChild(rest.firstChild); rest.remove(); kids = [...body.children]; };
+        splits.push([t, pick.li]);
+      } else {
+        while (t > s + 1 && glue(kids[t - 1]) && pageOfX(kids[t - 1].getClientRects()[0].left) === lp - 1) t--;
+        const el = kids[t]; el.classList.add("hb-brk2"); undo = () => el.classList.remove("hb-brk2");
+      }
+      rules();
+      const sEl = kids[s]; let s2 = kids.indexOf(sEl), e2 = s2 + 1; while (e2 < kids.length && !isEnd(kids[e2])) e2++;
+      // behalten, wenn das Kapitel nicht länger wird und kein kurzer Rest bleibt – oder die letzte Seite deutlich voller wird
+      if (Math.max(...pages(kids[e2 - 1])) > lp || (shortTails().some((x) => x.s === s2) && fillOf(lp) < fill0 + 0.06)) { undo(); if (pick.li) splits.pop(); rules(); }
+      else break;
     }
-    rules();
-    const sEl = kids[s]; let s2 = kids.indexOf(sEl), e2 = s2 + 1; while (e2 < kids.length && !isEnd(kids[e2])) e2++;
-    if (Math.max(...pages(kids[e2 - 1])) > lp || shortTails().some((x) => x.s === s2)) { undo(); if (pick.li) splits.pop(); rules(); }
   }
-  for (let i = 1; i < kids.length; i++) {
+  for (let i = 1; i < 0; i++) {   // abgeschaltet: Zeichnungen werden nicht mehr verkleinert
     const fig = kids[i]; if (fig.tagName !== "FIGURE" || /hb-eng/.test(fig.className)) continue;
     let h = i - 1; while (h > 0 && glue(kids[h])) h--;
     const fp = Math.min(...pages(fig)), pp = Math.max(...pages(kids[h])); if (pp >= fp) continue;
