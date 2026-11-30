@@ -1227,7 +1227,7 @@ function mdToHtml(src) {
 }
 
 // Seitenverhältnis der Zeichnungen, damit der Seitenumbruch schon vor dem Laden der Bilder stimmt
-const HB_SKIZZEN = {"abfotografieren-aufbau":[532,525],"abzug-schalen":[532,262],"belichtung-drei-regler":[532,488],"belichtungsreihe":[532,288],"belichtungsspielraum":[532,336],"dunkelkammer-grundriss":[532,420],"entwicklung-n":[532,430],"farbfilter-himmel":[532,239],"farbtemperatur":[532,269],"filterfaktor":[532,386],"gegenlicht":[532,363],"gradation":[532,398],"messung-nebel":[532,760],"mittelformat-formate":[532,230],"negative-lesen":[532,249],"probestreifen":[532,312],"push-pull":[532,424],"schaerfentiefe":[532,360],"sunny-16":[532,418],"sw-entwicklung-ablauf":[532,412],"vergroesserer-aufbau":[532,755],"zonensystem-zonen":[532,298]};
+const HB_SKIZZEN = {"abfotografieren-aufbau":[532,525],"abzug-schalen":[532,262],"belichtung-drei-regler":[532,488],"belichtungsreihe":[532,288],"belichtungsspielraum":[532,336],"dunkelkammer-grundriss":[532,420],"entwicklung-n":[532,430],"farbfilter-himmel":[532,239],"farbtemperatur":[532,269],"filterfaktor":[532,386],"gegenlicht":[532,363],"gradation":[532,398],"graukarte-halten":[532,566],"graukarte-messen":[532,652],"messung-nebel":[532,760],"mittelformat-formate":[532,230],"negative-lesen":[532,249],"probestreifen":[532,312],"push-pull":[532,424],"schaerfentiefe":[532,360],"sunny-16":[532,418],"sw-entwicklung-ablauf":[532,412],"vergroesserer-aufbau":[532,755],"zonensystem-zonen":[532,298]};
 function renderHandbuch(md) {
   const body = $("#hb-body");
   body.innerHTML = mdToHtml(md) + '<div class="hb-end"></div>';
@@ -1254,7 +1254,7 @@ function renderHandbuch(md) {
     if (!m) return;
     const [w, h] = HB_SKIZZEN[m[1]] || [480, 360];
     const f = document.createElement("figure"); f.className = "hb-fig";
-    f.innerHTML = `<img src="skizzen/${m[1]}.svg?v=3" alt="${esc(m[2])}" width="${w}" height="${h}" style="aspect-ratio:${w}/${h}">` +
+    f.innerHTML = `<img src="skizzen/${m[1]}.svg?v=4" alt="${esc(m[2])}" width="${w}" height="${h}" style="aspect-ratio:${w}/${h}">` +
       `<figcaption><b>Abb. ${++abb}</b> · ${esc(m[2])}</figcaption>`;
     p.replaceWith(f);
   });
@@ -1338,7 +1338,7 @@ function hbLayout(force) {
 // Der Spaltenumbruch des Browsers beachtet „break-after: avoid“ nicht zuverlässig, deshalb wird hier nachgemessen.
 function hbKeepTogether(body) {
   body.querySelectorAll(".hb-brk, .hb-brk2, .hb-eng1, .hb-eng2, .hb-eng3").forEach((el) => el.classList.remove("hb-brk", "hb-brk2", "hb-eng1", "hb-eng2", "hb-eng3"));
-  const key = "hbBrk15:" + hbHash + ":" + [HB.mode, HB.W, HB.H].join("x");
+  const key = "hbBrk16:" + hbHash + ":" + [HB.mode, HB.W, HB.H].join("x");
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch {}
   let kids = [...body.children];
