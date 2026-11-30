@@ -1831,6 +1831,10 @@ $("#hb-file").onchange = async (e) => {
         `<p>Lichter auf Zone ${esc(r.highlightZoneText)}, Ziel Zone VII. Belichtung: ${expo}.</p>` +
         `<p>${esc(r.reason)}</p>` +
         (r.extreme ? `<p class="hint">${esc(N.EXTREME_HINT)}</p>` : "") +
+        (r.normalAlt ? (() => { const a = r.normalAlt.exposure;
+          const ax = a.lw != null ? esc(fmtLW(a.lw)) : `${esc(a.time)}, ${esc(fmtA(a.aperture))}`;
+          return `<p class="nr-alt"><strong>Andere Motive auf dem Film?</strong> Dann belichte ${esc(r.normalAlt.plusText)} mehr, also <strong>${ax}</strong>, und entwickle normal (N). ` +
+            `Die Schatten landen auf Zone ${esc(r.normalAlt.shadowZoneText)}, die Lichter auf Zone ${esc(r.normalAlt.highlightZoneText)}.</p>`; })() : "") +
         `<p class="hint">Die Werte sind Startwerte. Notiere, was du gemacht hast, und passe sie nach den ersten Rollen an.</p>`;
     } else if (st.source === "quick") {
       dev = st.quickDev;

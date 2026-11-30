@@ -144,3 +144,24 @@ test("Eigene Faktoren je Film und Entwickler ersetzen den Standard", () => {
   const r = N.calculate({ mode: "settings", dark: { time: "1/30", aperture: "8" }, bright: { time: "1/250", aperture: "8" }, keep: "aperture", baseSec: 600, factors: own });
   assert.equal(N.formatMinSec(r.timeSec), "13:00");
 });
+
+test("Flaues Licht: Variante für normale Entwicklung (1/30 → 1/250 ergibt 1/60 bei N)", () => {
+  const r = calc(at("1/30", "8"), at("1/250", "8"));
+  assert.equal(r.normalAlt.plusText, "1 Stufe");
+  assert.deepEqual(r.normalAlt.exposure, { time: "1/60", aperture: "8" });
+  assert.equal(r.normalAlt.shadowZoneText, "IV");
+  assert.equal(r.normalAlt.highlightZoneText, "VII");
+  const k = calc(at("1/30", "8"), at("1/250", "8"), { keep: "time" });
+  assert.deepEqual(k.normalAlt.exposure, { time: "1/30", aperture: "11" });
+});
+
+test("Flaues Licht: höchstens 2 Stufen mehr belichten, auch im LW-Modus", () => {
+  const r = N.calculate({ mode: "lw", dark: 8, bright: 9, baseSec: 600 });
+  assert.equal(r.normalAlt.plusText, "2 Stufen");
+  assert.equal(r.normalAlt.exposure.lw, 8);
+});
+
+test("Normales und hartes Licht: keine Variante", () => {
+  assert.equal(calc(at("1/30", "8"), at("1/500", "8")).normalAlt, undefined);
+  assert.equal(calc(at("1/30", "8"), at("1/1000", "8")).normalAlt, undefined);
+});

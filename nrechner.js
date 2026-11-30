@@ -79,13 +79,16 @@
   }
 
   // Belichtung: Schatten auf Zone III, also Schattenmessung minus 2 Stufen
-  function exposure(dark, keep) {
-    const shift = (5 - SHADOW_ZONE) * 3;                       // 2 Stufen = 6 Drittel
+  // extraThirds: so viele Drittelstufen mehr Licht (für die Variante „normal entwickeln“)
+  function exposure(dark, keep, extraThirds = 0) {
+    const shift = (5 - SHADOW_ZONE) * 3 - extraThirds;         // 2 Stufen = 6 Drittel
     const t = timeIndex(dark.time), a = apertureIndex(dark.aperture);
     if (keep === "time") {
       if (a + shift >= APERTURES.length) return { error: "Weiter als f/32 lässt sich die Blende nicht schließen. Nimm eine kürzere Zeit." };
+      if (a + shift < 0) return { error: "Weiter als f/1.4 lässt sich die Blende nicht öffnen." };
       return { time: TIMES[t], aperture: APERTURES[a + shift] };
     }
+    if (t + shift < 0) return { error: "Länger als 30 s geht nicht. Öffne stattdessen die Blende." };
     if (t + shift >= TIMES.length) return { error: "Kürzer als 1/4000 geht nicht. Schließe stattdessen die Blende." };
     return { time: TIMES[t + shift], aperture: APERTURES[a] };
   }
@@ -157,6 +160,17 @@
       extreme: devInfo.extreme,
       reason: reason(stops, devInfo.dev, devInfo.highlightZone),
     };
+    // Flaues Licht, aber der Film muss normal entwickelt werden (andere Motive auf der Rolle):
+    // stattdessen mehr belichten, damit die Lichter trotzdem auf Zone VII landen. Höchstens 2 Stufen.
+    if (devInfo.dev > 0) {
+      const thirds = Math.min(2 * 3, Math.round((TARGET_ZONE - SHADOW_ZONE - stops) * 3));
+      if (thirds > 0) {
+        const alt = input.mode === "lw" ? { lw: expo.lw - thirds / 3 } : exposure(input.dark, input.keep, thirds);
+        if (!alt.error) res.normalAlt = { exposure: alt, plusText: formatStops(thirds / 3),
+          shadowZoneText: zoneRoman(SHADOW_ZONE + thirds / 3),
+          highlightZoneText: zoneRoman(SHADOW_ZONE + stops + thirds / 3) };
+      }
+    }
     if (input.baseSec > 0) res.timeSec = devTime(input.baseSec, devInfo.dev, input.tempC, input.factors);
     return res;
   }
