@@ -238,10 +238,19 @@
   .tb-bar { position: sticky; top: 0; z-index: 8; background: var(--bg); display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; padding: .4rem 0 .5rem; }
   .tb-bar select { flex: 1 1 0; width: auto; min-width: 0; }
   .tb-bar .btn { white-space: nowrap; margin: 0; }
+  .tb-chips { flex: 1 0 100%; display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; padding: .1rem 0 .1rem; }
+  .tb-chips::-webkit-scrollbar { display: none; }
+  .tb-chips:empty { display: none; }
+  .tb-chips button { flex: 0 0 auto; margin: 0; padding: .35rem .75rem; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text, inherit); font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; }
+  .tb-chips button[aria-current="true"] { border-color: var(--amber); color: var(--amber); }
+  .tb-top { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 9;
+    width: 2.9rem; height: 2.9rem; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--amber);
+    font-size: 1.3rem; line-height: 1; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
   #tb-body h2 { font-size: 1.9rem; margin: .4rem 0 .3rem; }
   #tb-body h2 + p { color: var(--muted); max-width: 70ch; }
-  #tb-body h3 { font-size: 1.5rem; margin: 2rem 0 .2rem; padding-bottom: .3rem; border-bottom: 2px solid var(--amber); scroll-margin-top: 4.5rem; }
-  #tb-body h4 { font-size: 1.05rem; font-weight: 600; margin: 1.4rem 0 .35rem; scroll-margin-top: 4.5rem; }
+  #tb-body h3 { font-size: 1.5rem; margin: 2rem 0 .2rem; padding-bottom: .3rem; border-bottom: 2px solid var(--amber); scroll-margin-top: calc(var(--tbbar, 4.5rem) + .6rem); }
+  #tb-body h4 { font-size: 1.05rem; font-weight: 600; margin: 1.4rem 0 .35rem; scroll-margin-top: calc(var(--tbbar, 4.5rem) + .6rem); }
   #tb-body p, #tb-body li { max-width: 70ch; }
   #tb-body a { color: var(--amber); }
   #tb-body p:has(> a[data-hb]:only-child) { margin: .2rem 0 .4rem; font-size: .92rem; }
@@ -910,10 +919,12 @@
         <select id="tb-toc"></select>
         <label class="btn ghost small" for="tb-file" title="Tabellen als .md-Datei hochladen">Tabellen ersetzen</label>
         <input id="tb-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" class="sr">
+        <nav class="tb-chips" id="tb-chips" aria-label="Bereiche"></nav>
       </div>
       <div class="msg" id="tb-msg" role="status"></div>
       <article id="tb-body"></article>
       <p class="hint" id="tb-meta"></p>
+      <button type="button" class="tb-top hidden" id="tb-top" aria-label="Nach oben">↑</button>
     </div>
 
     <div id="view-hb" class="hidden">
@@ -1124,6 +1135,7 @@ function showTab(name) {
     $("#view-" + t).classList.toggle("hidden", name !== t);
     $("#tab-" + t).setAttribute("aria-selected", name === t);
   }
+  if (name !== "tb") $("#tb-top").classList.add("hidden");
 }
 $("#tab-rolls").onclick = () => showTab("rolls");
 $("#tab-cams").onclick = () => showTab("cams");
@@ -1177,7 +1189,7 @@ function resetHandbuch() {
   hbLoaded = false; hbBlocks = []; hbHtml = "";
   Object.assign(HB, { mode: "", pages: 0, pos: 0 }); HB.cache.clear();
   $("#tab-hb").classList.add("hidden"); $("#tab-tb").classList.add("hidden");
-  tbLoaded = false; $("#tb-body").innerHTML = ""; $("#tb-toc").innerHTML = ""; $("#tb-meta").textContent = "";
+  tbLoaded = false; tbHtml = ""; $("#tb-body").innerHTML = ""; $("#tb-toc").innerHTML = ""; $("#tb-chips").innerHTML = ""; $("#tb-top").classList.add("hidden"); $("#tb-meta").textContent = "";
   document.querySelectorAll(".hb-ref").forEach((el) => el.classList.add("hidden"));
   $("#hb-body").innerHTML = ""; $("#hb-stage").replaceChildren(); $("#hb-toc").innerHTML = "";
   $("#hb-hits").innerHTML = ""; $("#hb-meta").textContent = ""; $("#hb-pos").textContent = "";
@@ -1866,11 +1878,37 @@ function renderTabellen(md) {
     else toc += `<option value="${h.id}">${t}</option>`;
   });
   $("#tb-toc").innerHTML = toc + (open ? "</optgroup>" : "");
+  // Leiste mit den Bereichen (## …) zum Antippen
+  $("#tb-chips").innerHTML = [...body.querySelectorAll("h3")].map((h) =>
+    `<button type="button" data-to="${h.id}">${esc(h.textContent)}</button>`).join("");
+  requestAnimationFrame(tbScrollSync);
 }
+function tbJump(el) { el.scrollIntoView({ block: "start", behavior: hbReduced ? "auto" : "smooth" }); }
+$("#tb-chips").onclick = (e) => { const b = e.target.closest("button[data-to]"); if (b) tbJump(document.getElementById(b.dataset.to)); };
+$("#tb-top").onclick = () => window.scrollTo({ top: 0, behavior: hbReduced ? "auto" : "smooth" });
+// Beim Scrollen: aktuellen Bereich markieren, Knopf „nach oben“ zeigen, Höhe der Leiste für die Sprungziele merken
+function tbScrollSync() {
+  const view = $("#view-tb"), on = !view.classList.contains("hidden") && !!tbHtml;
+  $("#tb-top").classList.toggle("hidden", !on || window.scrollY < 600);
+  if (!on) return;
+  const bar = $(".tb-bar"), line = bar.getBoundingClientRect().bottom + 12;
+  view.style.setProperty("--tbbar", bar.offsetHeight + "px");
+  let cur = null;
+  for (const h of $("#tb-body").querySelectorAll("h3")) { if (h.getBoundingClientRect().top <= line) cur = h.id; else break; }
+  const chips = $("#tb-chips");
+  chips.querySelectorAll("button").forEach((b) => {
+    const act = b.dataset.to === cur;
+    if (act && b.getAttribute("aria-current") !== "true") chips.scrollTo({ left: b.offsetLeft - chips.offsetLeft - 16, behavior: "smooth" });
+    b.setAttribute("aria-current", act);
+  });
+}
+let tbTick = false;
+window.addEventListener("scroll", () => { if (!tbTick) { tbTick = true; requestAnimationFrame(() => { tbTick = false; tbScrollSync(); }); } }, { passive: true });
+window.addEventListener("resize", () => tbScrollSync());
 $("#tb-toc").onchange = (e) => {
   const el = e.target.value && document.getElementById(e.target.value);
   e.target.value = "";
-  if (el) el.scrollIntoView({ block: "start", behavior: hbReduced ? "auto" : "smooth" });
+  if (el) tbJump(el);
 };
 $("#tb-file").onchange = async (e) => {
   const file = e.target.files[0]; e.target.value = "";
