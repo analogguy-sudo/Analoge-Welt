@@ -233,6 +233,27 @@
   .guide th, .guide td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
   .guide th { color: var(--muted); font-weight: 500; }
   /* Handbuch (nur Admin): Buchansicht mit Umblättern */
+  /* Reiter „Tabellen“: normale Seite zum Scrollen */
+  .tb { max-width: 820px; }
+  .tb-bar { position: sticky; top: 0; z-index: 8; background: var(--bg); display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; padding: .4rem 0 .5rem; }
+  .tb-bar select { flex: 1 1 0; width: auto; min-width: 0; }
+  .tb-bar .btn { white-space: nowrap; margin: 0; }
+  #tb-body h2 { font-size: 1.9rem; margin: .4rem 0 .3rem; }
+  #tb-body h2 + p { color: var(--muted); max-width: 70ch; }
+  #tb-body h3 { font-size: 1.5rem; margin: 2rem 0 .2rem; padding-bottom: .3rem; border-bottom: 2px solid var(--amber); scroll-margin-top: 4.5rem; }
+  #tb-body h4 { font-size: 1.05rem; font-weight: 600; margin: 1.4rem 0 .35rem; scroll-margin-top: 4.5rem; }
+  #tb-body p, #tb-body li { max-width: 70ch; }
+  #tb-body a { color: var(--amber); }
+  #tb-body p:has(> a[data-hb]:only-child) { margin: .2rem 0 .4rem; font-size: .92rem; }
+  #tb-body .tablewrap { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+  #tb-body table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  #tb-body th, #tb-body td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  #tb-body tr:last-child td { border-bottom: 0; }
+  #tb-body th { color: var(--muted); font-weight: 500; }
+  @media (max-width: 600px) {
+    #tb-body table { font-size: .86rem; }
+    #tb-body th, #tb-body td { padding: .45rem .4rem; hyphens: auto; }
+  }
   #view-hb { --paper: #f3ead7; --ink: #2b2018; --ink-2: #74624f; --accent: #9a5a14; }
   .hb-bar { position: sticky; top: 0; z-index: 8; background: var(--bg); display: flex; gap: .5rem; flex-wrap: wrap;
             align-items: center; padding: .6rem 0; }
@@ -292,6 +313,7 @@
   .hb-flow h2, .hb-flow h3, .hb-flow h4 { font-family: "Lora", Georgia, serif; font-weight: 600; line-height: 1.2; break-after: avoid; }
   .hb-flow h2 { break-before: column; font-size: 1.85em; padding-top: calc(var(--ch) * .2); margin: 0 0 .7em; }
   .hb-flow h3 { font-size: 1.42em; margin: 1.1em 0 .55em; padding-bottom: .3em; border-bottom: 1.5px solid var(--ink); }
+  .hb-flow a[data-hb] { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
   .hb-flow h3 .hn { font-family: "Inter", var(--sans); font-weight: 600; font-size: .78em; color: var(--ink-2); margin-right: .3em; }
   .hb-flow h4 { font-size: 1.14em; margin: 1em 0 .35em; padding-left: .45em; border-left: 3px solid var(--ink); line-height: 1.25; }
   .hb-flow p { margin: 0 0 .65em; text-align: left; orphans: 2; widows: 2; }
@@ -489,6 +511,7 @@
       <button role="tab" id="tab-calc" aria-selected="false">Rechner</button>
       <button role="tab" id="tab-guide" aria-selected="false">Anleitung</button>
       <button role="tab" id="tab-hb" aria-selected="false" class="hidden">Handbuch</button>
+      <button role="tab" id="tab-tb" aria-selected="false" class="hidden">Tabellen</button>
       <a class="tablink" href="datenbank.html">Datenbank ↗</a>
     </nav>
 
@@ -547,7 +570,7 @@
       <section class="calc-box" id="box-n">
         <h3>N-Rechner: N, N+1, N−1</h3>
         <p class="hint" style="margin-top:-.4rem">Steuert den Kontrast über die Entwicklungszeit. Wähle das Licht nach Augenmaß oder miss genau.</p>
-        <p class="hb-ref hidden"><a href="#" data-hb="Kontrast über die Entwicklung steuern">Mehr dazu im Handbuch: Kontrast über die Entwicklung steuern →</a></p>
+        <p class="hb-ref hidden"><a href="#" data-hb="17.3 ">Mehr dazu im Buch: 17.3 Für die Schatten belichten, für die Lichter entwickeln →</a></p>
 
         <div class="nr-sub">Nach Augenmaß</div>
         <div class="nr-quick" role="group" aria-label="Licht nach Augenmaß">
@@ -634,7 +657,7 @@
       </section>
       <section class="calc-box" id="box-dilution">
         <h3>Verdünnungsrechner</h3>
-        <p class="hb-ref hidden"><a href="#" data-hb="Schwarzweiß: der passende Entwickler">Mehr dazu im Handbuch: Schwarzweiß: der passende Entwickler →</a></p>
+        <p class="hb-ref hidden"><a href="#" data-hb="21 ">Mehr dazu im Buch: 21 Der Entwickler: Chemie mit Charakter →</a></p>
         <div class="grid">
           <div><label for="calc-vol">Gesamtmenge (ml)</label><input id="calc-vol" type="number" min="1" value="500"></div>
           <div><label for="calc-ratio">Verdünnung</label><input id="calc-ratio" value="1+50" placeholder="1+50"></div>
@@ -643,7 +666,7 @@
       </section>
       <section class="calc-box" id="box-push">
         <h3>Push-/Pull-Rechner</h3>
-        <p class="hb-ref hidden"><a href="#" data-hb="Push und Pull: wenn die ISO nicht passt">Mehr dazu im Handbuch: Push und Pull: wenn die ISO nicht passt →</a></p>
+        <p class="hb-ref hidden"><a href="#" data-hb="2.6 ">Mehr dazu im Buch: 2.6 Push-Entwicklung →</a></p>
         <div class="grid">
           <div><label for="pp-time">Normale Zeit (min:sek)</label><input id="pp-time" value="10:00"></div>
           <div><label for="pp-iso">ISO des Films</label><input id="pp-iso" type="number" min="1" value="400"></div>
@@ -658,7 +681,7 @@
 
       <details open>
         <summary>Schwarzweiß-Film entwickeln: der Ablauf</summary>
-        <p class="hb-ref hidden"><a href="#" data-hb="Schwarzweiß: Schritt für Schritt">Mehr dazu im Handbuch: Schwarzweiß: Schritt für Schritt →</a></p>
+        <p class="hb-ref hidden"><a href="#" data-hb="22.9 ">Mehr dazu im Buch: 22.9 Schwarzweißfilm entwickeln, Schritt für Schritt →</a></p>
         <ol>
           <li><strong>Vorbereiten:</strong> Chemie auf 20 °C bringen (Wasserbad). Dose, Spirale, Messbecher und Timer bereitlegen. Entwicklungszeit vorher im Datenblatt nachschlagen und notieren.</li>
           <li><strong>Im Dunkeln einspulen:</strong> Film aus der Patrone holen (bzw. Rollfilm vom Schutzpapier lösen), auf die Spirale spulen, in die Dose legen und den Deckel schließen. Erst danach darf das Licht an.</li>
@@ -695,7 +718,7 @@
 
       <details>
         <summary>ISO, EI, Push und Pull</summary>
-        <p class="hb-ref hidden"><a href="#" data-hb="Push und Pull: wenn die ISO nicht passt">Mehr dazu im Handbuch: Push und Pull: wenn die ISO nicht passt →</a></p>
+        <p class="hb-ref hidden"><a href="#" data-hb="2.6 ">Mehr dazu im Buch: 2.6 Push-Entwicklung →</a></p>
         <ul>
           <li><strong>ISO</strong> ist die Empfindlichkeit, die der Hersteller für den Film angibt und die auf der Packung steht, zum Beispiel ISO 400.</li>
           <li><strong>EI</strong> (Exposure Index) ist der Wert, den du an Kamera oder Belichtungsmesser einstellst. Niedriger EI bedeutet mehr Licht. Eine EI-Abweichung allein ist noch keine Push- oder Pull-Entwicklung.</li>
@@ -739,7 +762,7 @@
 
       <details>
         <summary>Farbnegativ (C-41)</summary>
-        <p class="hb-ref hidden"><a href="#" data-hb="Farbe: C-41 Schritt für Schritt">Mehr dazu im Handbuch: Farbe: C-41 Schritt für Schritt →</a></p>
+        <p class="hb-ref hidden"><a href="#" data-hb="40.2 ">Mehr dazu im Buch: 40.2 Der Ablauf →</a></p>
         <ul>
           <li><strong>Gilt für:</strong> Kodak Portra, Gold, Ultramax und Ektar, Fuji-Farbfilme, Lomography Color und auch für chromogene Schwarzweißfilme wie Ilford XP2 Super.</li>
           <li><strong>Standardprozess:</strong> C-41 arbeitet mit festgelegten Prozessschritten. Einzelne Kits nutzen getrennte Bleich- und Fixierbäder oder kombinierte Bleichfixierung. Die konkreten Zeiten und Temperaturen stehen in der Anleitung deiner Chemie; 3:15 Min Farbentwickler bei rund 38 °C ist nur ein verbreiteter Referenzwert.</li>
@@ -751,7 +774,7 @@
 
       <details>
         <summary>Kinofilm (ECN-2) – Kodak Vision und Remjet</summary>
-        <p class="hb-ref hidden"><a href="#" data-hb="Farbe: Kinofilm mit Remjet">Mehr dazu im Handbuch: Farbe: Kinofilm mit Remjet →</a></p>
+        <p class="hb-ref hidden"><a href="#" data-hb="41 ">Mehr dazu im Buch: 41 Kinofilm: Remjet und ECN-2 →</a></p>
         <p>ECN-2 ist der Farbnegativprozess für Kinofilme wie Kodak Vision und Vision3 500T. Er ist nicht mit dem üblichen C-41-Prozess gleichzusetzen. Für zu Hause ein ausdrücklich für ECN-2 vorgesehenes Kit verwenden; dessen Datenblatt bestimmt Temperatur, Zeiten, Mischverhältnis, Bewegung und Kapazität.</p>
         <ol>
           <li><strong>Film prüfen:</strong> Klären, ob echtes ECN-2-Material mit Remjet-Rückschicht vorliegt oder ein bereits remjetfreier, für C-41 vorbereiteter Film. Bei unbekannter umgespulter Ware vorsichtshalber von Remjet ausgehen.</li>
@@ -819,7 +842,7 @@
 
       <details>
         <summary>Abgelaufene Filme</summary>
-        <p class="hb-ref hidden"><a href="#" data-hb="Abgelaufener Film">Mehr dazu im Handbuch: Abgelaufener Film →</a></p>
+        <p class="hb-ref hidden"><a href="#" data-hb="7.6 ">Mehr dazu im Buch: 7.6 Film lagern, reisen und abgelaufener Film →</a></p>
         <ul>
           <li><strong>Was passiert:</strong> Mit dem Alter sinkt die Empfindlichkeit, der Grundschleier steigt, der Kontrast sinkt und das Korn wird gröber. Bei Farbfilm altern die Farbschichten unterschiedlich schnell, dadurch gibt es Farbstiche. Wie stark das ausfällt, hängt vor allem von der Lagerung ab: Wärme und Feuchtigkeit schaden, kühle und trockene Lagerung (Kühlschrank oder Gefrierfach) bremst die Alterung.</li>
           <li><strong>Faustregel für die Belichtung:</strong> Belichte pro 10 Jahre etwa eine Blende mehr. Das heißt, du stellst einen niedrigeren EI-Wert ein als aufgedruckt.</li>
@@ -847,7 +870,7 @@
 
       <details>
         <summary>Häufige Probleme</summary>
-        <p class="hb-ref hidden"><a href="#" data-hb="Schwarzweiß: was schiefgehen kann">Mehr dazu im Handbuch: Schwarzweiß: was schiefgehen kann →</a></p>
+        <p class="hb-ref hidden"><a href="#" data-hb="22.10 ">Mehr dazu im Buch: 22.10 Was schiefgehen kann →</a></p>
         <ul>
           <li><strong>Negative zu hell oder durchsichtig:</strong> Entwicklungszeit zu kurz, Temperatur zu niedrig oder Film unterbelichtet.</li>
           <li><strong>Negative zu dunkel und kontrastreich:</strong> Entwicklungszeit zu lang oder Temperatur zu hoch.</li>
@@ -861,7 +884,7 @@
 
       <details>
         <summary>Chemie und Entsorgung</summary>
-        <p class="hb-ref hidden"><a href="#" data-hb="Chemie lagern und entsorgen">Mehr dazu im Handbuch: Chemie lagern und entsorgen →</a></p>
+        <p class="hb-ref hidden"><a href="#" data-hb="21.8 ">Mehr dazu im Buch: 21.8 Ausstattung und Sicherheit →</a></p>
         <ul>
           <li><strong>Einwegentwickler:</strong> Entwickler wie Rodinal verdünnt man frisch und gießt ihn weg (one-shot). Das ergibt gleichbleibende Ergebnisse. <a href="#" data-calc="box-dilution">Zum Verdünnungsrechner</a></li>
           <li><strong>Fixierer:</strong> Er lässt sich mehrfach nutzen. Zähle die Filme und beachte die Angabe auf der Flasche.</li>
@@ -879,6 +902,18 @@
           <li><a href="datenbank.html">Unsere eigene Entwicklungsdatenbank</a>: Zeiten für Filme und Entwickler zum Nachschlagen.</li>
         </ul>
       </details>
+    </div>
+
+    <div id="view-tb" class="hidden tb">
+      <div class="tb-bar">
+        <label for="tb-toc" class="sr">Tabelle wählen</label>
+        <select id="tb-toc"></select>
+        <label class="btn ghost small" for="tb-file" title="Tabellen als .md-Datei hochladen">Tabellen ersetzen</label>
+        <input id="tb-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" class="sr">
+      </div>
+      <div class="msg" id="tb-msg" role="status"></div>
+      <article id="tb-body"></article>
+      <p class="hint" id="tb-meta"></p>
     </div>
 
     <div id="view-hb" class="hidden">
@@ -1080,9 +1115,12 @@ async function loadAll() {
 }
 
 /* ---------- Tabs ---------- */
+let hbBack = "rolls";   // Reiter, zu dem „✕“ im Buch zurückführt
 function showTab(name) {
   if (name !== "hb") document.body.classList.remove("hb-full");
-  for (const t of ["rolls", "inv", "cams", "calc", "guide", "hb"]) {
+  const cur = document.querySelector('.tabs [aria-selected="true"]')?.id.slice(4);
+  if (name === "hb" && cur && cur !== "hb") hbBack = cur;
+  for (const t of ["rolls", "inv", "cams", "calc", "guide", "hb", "tb"]) {
     $("#view-" + t).classList.toggle("hidden", name !== t);
     $("#tab-" + t).setAttribute("aria-selected", name === t);
   }
@@ -1092,6 +1130,7 @@ $("#tab-cams").onclick = () => showTab("cams");
 $("#tab-inv").onclick = () => showTab("inv");
 $("#tab-calc").onclick = () => showTab("calc");
 $("#tab-guide").onclick = () => showTab("guide");
+$("#tab-tb").onclick = () => { showTab("tb"); loadTabellen(); };
 $("#tab-hb").onclick = () => {
   showTab("hb"); loadHandbuch();
   if (window.innerWidth >= 760) $("#view-hb").scrollIntoView({ block: "start" });
@@ -1131,16 +1170,18 @@ const hbReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 async function checkHandbuch() {
   const { data } = await db.rpc("is_admin");
   $("#tab-hb").classList.toggle("hidden", data !== true);
+  $("#tab-tb").classList.toggle("hidden", data !== true);
   document.querySelectorAll(".hb-ref").forEach((el) => el.classList.toggle("hidden", data !== true));
 }
 function resetHandbuch() {
   hbLoaded = false; hbBlocks = []; hbHtml = "";
   Object.assign(HB, { mode: "", pages: 0, pos: 0 }); HB.cache.clear();
-  $("#tab-hb").classList.add("hidden");
+  $("#tab-hb").classList.add("hidden"); $("#tab-tb").classList.add("hidden");
+  tbLoaded = false; $("#tb-body").innerHTML = ""; $("#tb-toc").innerHTML = ""; $("#tb-meta").textContent = "";
   document.querySelectorAll(".hb-ref").forEach((el) => el.classList.add("hidden"));
   $("#hb-body").innerHTML = ""; $("#hb-stage").replaceChildren(); $("#hb-toc").innerHTML = "";
   $("#hb-hits").innerHTML = ""; $("#hb-meta").textContent = ""; $("#hb-pos").textContent = "";
-  if (!$("#view-hb").classList.contains("hidden")) showTab("rolls");
+  if (!$("#view-hb").classList.contains("hidden") || !$("#view-tb").classList.contains("hidden")) showTab("rolls");
 }
 
 async function loadHandbuch(force) {
@@ -1171,7 +1212,11 @@ function hbFonts() {
 }
 // Kleiner Markdown-Umsetzer für den Buchtext: Überschriften, Absätze, Listen, Tabellen, fett/kursiv
 function mdInline(t) {
-  return esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+?)\*/g, "<em>$1</em>");
+  return esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+?)\*/g, "<em>$1</em>")
+    // Verweis auf einen Abschnitt im Buch: [Text](buch:18.6)
+    .replace(/\[([^\]]+)\]\(buch:([\d.]+)\)/g, '<a href="#" data-hb="$2 ">$1 →</a>')
+    // „Kapitel 18“ oder „Kapitel 18.6“ im Text springt zum Kapitel
+    .replace(/Kapitel (\d+(?:\.\d+)?)(?![\d.]*\d)/g, '<a href="#" data-hb="$1 ">Kapitel $1</a>');
 }
 function mdToHtml(src) {
   const lines = src.replace(/\r\n?/g, "\n").split("\n");
@@ -1228,6 +1273,8 @@ function mdToHtml(src) {
 
 // Seitenverhältnis der Zeichnungen, damit der Seitenumbruch schon vor dem Laden der Bilder stimmt
 const HB_SKIZZEN = {"abfotografieren-aufbau":[532,525],"abzug-schalen":[532,262],"belichtung-drei-regler":[532,488],"belichtungsreihe":[532,288],"belichtungsspielraum":[532,336],"dunkelkammer-grundriss":[532,420],"entwicklung-n":[532,430],"farbfilter-himmel":[532,239],"farbtemperatur":[532,269],"filterfaktor":[532,386],"gegenlicht":[532,363],"gradation":[532,398],"graukarte-halten":[532,566],"graukarte-messen":[532,652],"messung-nebel":[532,760],"mittelformat-formate":[532,230],"negative-lesen":[532,249],"probestreifen":[532,312],"push-pull":[532,424],"schaerfentiefe":[532,360],"sunny-16":[532,418],"sw-entwicklung-ablauf":[532,412],"vergroesserer-aufbau":[532,755],"zonensystem-zonen":[532,298]};
+// Abbildungen des großen Buchs (A4), als JPG in skizzen/
+Object.assign(HB_SKIZZEN, {"a4-1-1":[532,208],"a4-1-2":[532,218],"a4-2-1":[532,273],"a4-2-2":[532,357],"a4-2-3":[532,381],"a4-3-1":[532,154],"a4-3-2":[532,342],"a4-3-3":[532,238],"a4-4-1":[532,207],"a4-4-2":[532,328],"a4-4-3":[532,357],"a4-5-1":[532,340],"a4-6-1":[532,196],"a4-6-2":[532,188],"a4-7-1":[532,306],"a4-7-2":[532,224],"a4-8-1":[532,193],"a4-8-2":[532,278],"a4-9-1":[532,340],"a4-10-1":[532,316],"a4-10-2":[532,122],"a4-11-1":[532,180],"a4-12-1":[532,305],"a4-13-1":[532,199],"a4-14-1":[532,223],"a4-15-1":[532,460],"a4-15-2":[532,130],"a4-15-3":[532,357],"a4-16-1":[532,788],"a4-16-2":[532,670],"a4-16-3":[532,577],"a4-16-4":[532,357],"a4-17-1":[532,257],"a4-17-2":[532,324],"a4-18-1":[532,358],"a4-18-2":[532,357],"a4-18-3":[532,370],"a4-18-4":[532,324],"a4-18-5":[532,246],"a4-19-1":[532,334],"a4-19-2":[532,228],"a4-19-3":[532,357],"a4-22-1":[532,324],"a4-22-2":[532,368],"a4-24-1":[532,434],"a4-24-2":[532,814],"a4-25-1":[532,308],"a4-26-1":[532,326],"a4-26-2":[532,326],"a4-27-1":[532,383],"a4-28-1":[532,141],"a4-29-1":[532,188],"a4-30-1":[532,254],"a4-34-1":[532,310],"a4-34-2":[532,302],"a4-35-1":[532,316],"a4-35-2":[532,206],"a4-36-1":[532,222],"a4-36-2":[532,206],"a4-37-1":[532,222],"a4-38-1":[532,268],"a4-44-1":[532,254],"a4-45-1":[532,316],"a4-46-1":[532,400]});
 function renderHandbuch(md) {
   const body = $("#hb-body");
   body.innerHTML = mdToHtml(md) + '<div class="hb-end"></div>';
@@ -1250,12 +1297,16 @@ function renderHandbuch(md) {
   // Platzhalter „[Abb: datei | Unterschrift]“ durch die Zeichnung mit nummerierter Unterschrift ersetzen
   let abb = 0;
   body.querySelectorAll("p").forEach((p) => {
-    const m = p.textContent.trim().match(/^\\?\[Abb: ([a-z0-9-]+) \| (.+?)\\?\]$/);
+    const m = p.textContent.trim().match(/^\\?\[Abb: ([a-z0-9.-]+) \| (.+?)\\?\]$/);
     if (!m) return;
-    const [w, h] = HB_SKIZZEN[m[1]] || [480, 360];
+    // Zeichnungen des Handbuchs: name → skizzen/name.svg; Abbildungen des großen Buchs: a4-18-3.jpg → Abb. 18.3
+    const name = m[1].replace(/\.(jpg|png)$/, ""), a4 = name.match(/^a4-(\d+)-(\d+)$/);
+    const [w, h] = HB_SKIZZEN[name] || [480, 360];
+    const src = m[1].includes(".") ? `skizzen/${m[1]}` : `skizzen/${m[1]}.svg?v=4`;
+    const label = a4 ? `Abb. ${a4[1]}.${a4[2]}` : `Abb. ${++abb}`;
     const f = document.createElement("figure"); f.className = "hb-fig";
-    f.innerHTML = `<img src="skizzen/${m[1]}.svg?v=4" alt="${esc(m[2])}" width="${w}" height="${h}" style="aspect-ratio:${w}/${h}">` +
-      `<figcaption><b>Abb. ${++abb}</b> · ${esc(m[2])}</figcaption>`;
+    f.innerHTML = `<img src="${src}" alt="${esc(m[2])}" width="${w}" height="${h}" style="aspect-ratio:${w}/${h}" loading="lazy">` +
+      `<figcaption><b>${label}</b> · ${esc(m[2])}</figcaption>`;
     p.replaceWith(f);
   });
   // „[Neue Seite]“ im Text: der folgende Block beginnt auf einer neuen Seite
@@ -1264,7 +1315,8 @@ function renderHandbuch(md) {
   { let teil = 0, kap = 0;
     body.querySelectorAll("h2, h3").forEach((h) => {
       if (h.tagName === "H2") { const m = h.textContent.match(/^Teil\s+(\d+)/); teil = m ? +m[1] : 0; kap = 0; return; }
-      if (teil) h.insertAdjacentHTML("afterbegin", `<span class="hn">${teil}.${++kap}</span> `);
+      // Überschriften mit eigener Nummer (großes Buch: „18 Belichtung …“, „Projekt 1 – …“) nicht zusätzlich nummerieren
+      if (teil && !/^(\d|Projekt\s|Mit den Projekten)/.test(h.textContent.trim())) h.insertAdjacentHTML("afterbegin", `<span class="hn">${teil}.${++kap}</span> `);
     }); }
   // Inhaltsverzeichnis: Teile als Gruppen, Kapitel darunter
   let toc = '<option value="">Inhalt: Kapitel wählen …</option>', open = false;
@@ -1542,7 +1594,7 @@ function hbPosLabel(pos) {
 const HB_COVER = `<div class="hb-cv-t">Analoge Welt</div>
   <img class="hb-cv-logo" src="handbuch-logo.svg?v=5" alt="" draggable="false">
   <div class="hb-cv-line"></div>
-  <div class="hb-cv-s">Das Handbuch für<br>Film und Dunkelkammer</div>
+  <div class="hb-cv-s">Das große Buch der<br>analogen Fotografie</div>
   <div class="hb-cv-a">Alexander Tobias Fichter</div>`;
 
 // Fertige Seiten werden zwischengespeichert, damit das Umblättern flüssig bleibt
@@ -1733,7 +1785,7 @@ window.addEventListener("resize", () => { clearTimeout(hbResizeT); hbResizeT = s
 
 $("#hb-range").oninput = (e) => { $("#hb-pos").textContent = hbPosLabel(+e.target.value); };
 $("#hb-range").onchange = (e) => { HB.pos = +e.target.value; hbRender(); };
-$("#hb-close").onclick = () => showTab("rolls");
+$("#hb-close").onclick = () => showTab(hbBack);
 
 function hbFlash(blockIndex, page) {
   const el = HB.cache.get(page)?.querySelector(`[data-b="${blockIndex}"]`);
@@ -1781,6 +1833,61 @@ $("#hb-file").onchange = async (e) => {
   await loadHandbuch(true);
   msg($("#hb-msg"), "Buchtext gespeichert.", "ok");
   setTimeout(() => msg($("#hb-msg"), ""), 2500);
+};
+
+/* ---------- Tabellen (nur für Admins, Text liegt in der Tabelle „handbuch“, Zeile id = 2) ---------- */
+// Normale Seite zum Scrollen. Links „Mehr dazu im Buch: 18.6 …“ (data-hb) öffnen das Buch an dieser Stelle.
+let tbLoaded = false, tbHtml = "";
+async function loadTabellen(force) {
+  if (tbLoaded && !force) return;
+  msg($("#tb-msg"), "Lade Tabellen …");
+  const { data, error } = await db.from("handbuch").select("inhalt, updated_at").eq("id", 2).maybeSingle();
+  if (error) { msg($("#tb-msg"), "Fehler beim Laden: " + error.message, "err"); return; }
+  msg($("#tb-msg"), "");
+  tbLoaded = true;
+  if (!data) {
+    tbHtml = ""; $("#tb-body").innerHTML = ""; $("#tb-meta").textContent = "";
+    $("#tb-toc").innerHTML = "<option>Noch keine Tabellen</option>";
+    msg($("#tb-msg"), "Noch keine Tabellen gespeichert. Lade die Datei Analoge_Welt_Tabellen.md über „Tabellen ersetzen“ hoch.");
+    return;
+  }
+  renderTabellen(data.inhalt);
+  $("#tb-meta").textContent = "Stand " + new Date(data.updated_at).toLocaleDateString("de-DE", { day: "numeric", month: "short", year: "numeric" });
+}
+function renderTabellen(md) {
+  const body = $("#tb-body");
+  // eigene ids, damit sie nicht mit den Überschriften des Buchs (hb-1 …) zusammenfallen
+  body.innerHTML = tbHtml = mdToHtml(md).replace(/ id="hb-(\d+)"/g, ' id="tb-$1"');
+  // Auswahl: Bereiche (## …) als Gruppen, die einzelnen Tabellen (### …) darunter
+  let toc = '<option value="">Tabelle wählen …</option>', open = false;
+  body.querySelectorAll("h3, h4").forEach((h) => {
+    const t = esc(h.textContent);
+    if (h.tagName === "H3") { toc += (open ? "</optgroup>" : "") + `<optgroup label="${t}"><option value="${h.id}">${t}</option>`; open = true; }
+    else toc += `<option value="${h.id}">${t}</option>`;
+  });
+  $("#tb-toc").innerHTML = toc + (open ? "</optgroup>" : "");
+}
+$("#tb-toc").onchange = (e) => {
+  const el = e.target.value && document.getElementById(e.target.value);
+  e.target.value = "";
+  if (el) el.scrollIntoView({ block: "start", behavior: hbReduced ? "auto" : "smooth" });
+};
+$("#tb-file").onchange = async (e) => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  const text = await file.text();
+  if (!/^#\s/m.test(text) || !/^\s*\|/m.test(text)) { msg($("#tb-msg"), "Das sieht nicht nach den Tabellen aus (keine Überschriften mit # oder keine Tabellen).", "err"); return; }
+  if (tbHtml && !confirm(`Die gespeicherten Tabellen durch „${file.name}“ ersetzen?`)) return;
+  msg($("#tb-msg"), "Speichere …");
+  const { data, error } = await db.from("handbuch")
+    .upsert({ id: 2, inhalt: text, updated_at: new Date().toISOString() }).select("id");
+  if (error || !data?.length) {
+    const hint = /handbuch_id_check/.test(error?.message || "") ? " Bitte zuerst sql/handbuch_tabellen.sql im Supabase-SQL-Editor ausführen." : "";
+    msg($("#tb-msg"), "Speichern fehlgeschlagen: " + (error?.message || "keine Berechtigung") + hint, "err"); return;
+  }
+  await loadTabellen(true);
+  msg($("#tb-msg"), "Tabellen gespeichert.", "ok");
+  setTimeout(() => msg($("#tb-msg"), ""), 2500);
 };
 
 /* ---------- N-Rechner (Rechenlogik in nrechner.js) ---------- */
