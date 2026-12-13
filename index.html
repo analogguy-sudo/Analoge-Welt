@@ -107,8 +107,6 @@
   .nav-burger { display: flex; align-items: center; gap: .65rem; width: 100%; min-width: 12rem; margin: 0; padding: .45rem 1rem .5rem .75rem;
     background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: var(--muted); cursor: pointer; text-align: left; font: inherit; }
   .nav-i { font-size: 1.35rem; line-height: 1; }
-  .nav-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
-  .nav-t small { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
   .nav-cur { font-family: var(--serif); font-size: 1.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nav-grp.on .nav-burger { border-color: var(--amber); }
   .nav-grp.on .nav-i { color: var(--amber); }
@@ -546,7 +544,7 @@
     <nav class="tabs" aria-label="Bereiche der App">
       <div class="nav-grp on" data-grp="archiv">
         <button type="button" class="nav-burger" aria-expanded="false" aria-controls="nav-m-archiv">
-          <span class="nav-i" aria-hidden="true">☰</span><span class="nav-t"><small>Mein Archiv</small><span class="nav-cur">Meine Filme</span></span>
+          <span class="nav-i" aria-hidden="true">☰</span><span class="nav-cur">Mein Archiv</span>
         </button>
         <div class="nav-menu hidden" id="nav-m-archiv">
           <button type="button" id="tab-rolls" aria-current="page">Meine Filme</button>
@@ -556,7 +554,7 @@
       </div>
       <div class="nav-grp" data-grp="wissen">
         <button type="button" class="nav-burger" aria-expanded="false" aria-controls="nav-m-wissen">
-          <span class="nav-i" aria-hidden="true">☰</span><span class="nav-t"><small class="hidden">Wissen</small><span class="nav-cur">Wissen</span></span>
+          <span class="nav-i" aria-hidden="true">☰</span><span class="nav-cur">Wissen</span>
         </button>
         <div class="nav-menu hidden" id="nav-m-wissen">
           <button type="button" id="tab-calc">Rechner</button>
@@ -1180,14 +1178,11 @@ function showTab(name) {
   navSync(name);
   if (name !== "tb") { $("#tb-top").classList.add("hidden"); $("#tb-menu").classList.add("hidden"); $("#tb-burger").setAttribute("aria-expanded", "false"); }
 }
-// Menüs ☰: die aktive Gruppe zeigt den gewählten Bereich, die andere nur ihren Namen
+// Menüs ☰: beide zeigen nur ihren Namen, die aktive Gruppe ist orange umrandet
 function navSync(name) {
   const grp = { rolls: "archiv", inv: "archiv", cams: "archiv", calc: "wissen", guide: "wissen", tb: "wissen", hb: "wissen" }[name];
   document.querySelectorAll(".nav-grp").forEach((g) => {
     const on = g.dataset.grp === grp; g.classList.toggle("on", on);
-    // aktive Gruppe: klein der Gruppenname, groß der gewählte Bereich; andere Gruppe: nur der Gruppenname
-    g.querySelector(".nav-t small").classList.toggle("hidden", !on);
-    g.querySelector(".nav-cur").textContent = on ? $("#tab-" + name).textContent : g.querySelector(".nav-t small").textContent;
   });
   navClose();
 }
