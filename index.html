@@ -123,6 +123,12 @@
   .toolbar select { width: auto; }
 
   /* Film-Karten */
+  /* Meine Filme: nach Status getrennt */
+  .roll-grp { grid-column: 1 / -1; display: flex; align-items: baseline; gap: .6rem; margin: 1.2rem 0 -.2rem; padding-bottom: .3rem;
+    border-bottom: 1px solid var(--line); font-size: 1.5rem; }
+  .roll-grp:first-child { margin-top: 0; }
+  .roll-grp .n { font-family: var(--sans); font-size: .85rem; color: var(--muted); }
+  .sm-menu button .n { float: right; margin-left: 1rem; font-family: var(--sans); font-size: .85rem; color: var(--muted); line-height: 1.9; }
   .list { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); }
   .card {
     position: relative; text-align: left; cursor: pointer;
@@ -573,12 +579,12 @@
     </nav>
 
     <div id="view-rolls">
+      <div class="tb-bar">
+        <button type="button" class="tb-burger" id="rs-burger" aria-expanded="false" aria-controls="rs-menu"><span class="tb-burger-i" aria-hidden="true">☰</span><span class="sm-cur" id="rs-cur">Alle Filme</span></button>
+        <nav class="tb-menu sm-menu hidden" id="rs-menu" aria-label="Filme nach Status"></nav>
+      </div>
       <div class="toolbar">
         <div class="grow"><label for="q">Suche</label><input id="q" type="search" placeholder="Film, Entwickler, Notiz …"></div>
-        <div><label for="fstatus">Status</label>
-          <select id="fstatus">
-            <option value="">Alle</option><option>geladen</option><option>belichtet</option><option>entwickelt</option><option>gescannt</option>
-          </select></div>
         <button class="btn" id="new-roll">Neuer Film</button>
       </div>
       <div class="list" id="rolls"></div>
@@ -2309,9 +2315,31 @@ function filmIsColor(r) {
   return /c-?41|ecn|e-?6|portra|ektar|gold|colorplus|ultramax|pro ?image|superia|fujicolor|c200|cinestill|vision ?3|lomo.*colou?r|kodacolor|harman phoenix|velvia|provia|ektachrome|vista|reala|colou?r/i
     .test([r.film, r.developer].join(" "));
 }
+// Status der Filme in Arbeitsreihenfolge; Auswahl über das Menü ☰, gemerkt im Browser
+const ROLL_ST = ["geladen", "belichtet", "entwickelt", "gescannt"];
+let rollSt = localStorage.getItem("rollSt") || "";
+const stLabel = (st) => st ? st[0].toUpperCase() + st.slice(1) : "Alle Filme";
+function renderRollMenu() {
+  const count = (st) => rolls.filter((r) => !st || r.status === st).length;
+  const others = [...new Set(rolls.map((r) => r.status).filter((x) => x && !ROLL_ST.includes(x)))];
+  if (rollSt && !ROLL_ST.includes(rollSt) && !others.includes(rollSt)) rollSt = "";
+  $("#rs-menu").innerHTML = ["", ...ROLL_ST, ...others].map((st) =>
+    `<button type="button" data-st="${esc(st)}" aria-current="${st === rollSt}">${esc(stLabel(st))}<span class="n">${count(st)}</span></button>`).join("");
+  $("#rs-cur").textContent = stLabel(rollSt) + " · " + count(rollSt);
+}
+function rollMenu(open) { $("#rs-menu").classList.toggle("hidden", !open); $("#rs-burger").setAttribute("aria-expanded", open); }
+$("#rs-burger").onclick = () => rollMenu($("#rs-menu").classList.contains("hidden"));
+$("#rs-menu").onclick = (e) => {
+  const b = e.target.closest("button[data-st]"); if (!b) return;
+  rollSt = b.dataset.st; localStorage.setItem("rollSt", rollSt); rollMenu(false); renderRolls();
+};
+document.addEventListener("click", (e) => { if (!e.target.closest("#rs-burger, #rs-menu")) rollMenu(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") rollMenu(false); });
+
 function renderRolls() {
+  renderRollMenu();
   const q = $("#q").value.trim().toLowerCase();
-  const st = $("#fstatus").value;
+  const st = rollSt;
   const list = rolls.filter((r) => {
     if (st && r.status !== st) return false;
     if (!q) return true;
@@ -2319,10 +2347,11 @@ function renderRolls() {
   });
   const box = $("#rolls");
   if (!list.length) {
-    box.innerHTML = `<div class="empty">${rolls.length ? "Keine Treffer. Passe Suche oder Status an." : "Noch kein Film im Archiv. Lege mit „Neuer Film“ deinen ersten an."}</div>`;
+    box.innerHTML = `<div class="empty">${!rolls.length ? "Noch kein Film im Archiv. Lege mit „Neuer Film“ deinen ersten an."
+      : q ? "Keine Treffer. Passe die Suche an." : `Keine Filme mit Status „${esc(st)}“.`}</div>`;
     return;
   }
-  box.innerHTML = list.map((r) => {
+  const card = (r) => {
     const dev = [r.developer, r.dilution, r.time_min && r.time_min + " min", r.temp_c != null && r.temp_c + " °C"].filter(Boolean).join(", ");
     const isoText = r.iso ? "ISO " + r.iso + (r.ei && r.ei !== r.iso ? " → EI " + r.ei : (!r.ei && r.push_pull ? " (" + r.push_pull + ")" : "")) : "";
     const meta = [isoText, r.format, camName(r.camera_id), fmtDate(r.shot_on)].filter(Boolean).join(", ");
@@ -2339,6 +2368,13 @@ function renderRolls() {
       </span>
       <span class="edge bot" aria-hidden="true"><span>${n}</span><span>▸ ${n}A</span><span>${n + 1}</span><span>▸ ${n + 1}A</span></span>
     </button>`;
+  };
+  // „Alle Filme“: nach Status getrennt, jeweils mit Überschrift; sonst nur die Filme des gewählten Status
+  if (st) { box.innerHTML = list.map(card).join(""); return; }
+  const order = [...ROLL_ST, ...new Set(list.map((r) => r.status).filter((x) => !ROLL_ST.includes(x)))];
+  box.innerHTML = order.map((s) => {
+    const part = list.filter((r) => r.status === s);
+    return part.length ? `<h3 class="roll-grp">${esc(stLabel(s || "ohne Status"))}<span class="n">${part.length}</span></h3>` + part.map(card).join("") : "";
   }).join("");
 }
 $("#rolls").onclick = (e) => {
@@ -2346,7 +2382,6 @@ $("#rolls").onclick = (e) => {
   if (card) openRoll(card.dataset.id);
 };
 $("#q").oninput = renderRolls;
-$("#fstatus").onchange = renderRolls;
 
 /* ---------- Filme: Dialog ---------- */
 const dlg = $("#dlg"), form = $("#roll-form");
