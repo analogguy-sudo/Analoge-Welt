@@ -85,9 +85,6 @@
   #f-notes { min-height: 130px; max-height: 45vh; overflow-y: auto; line-height: 1.45; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   dialog { overflow-y: auto; }
-  nav.tabs .tablink { margin-left: auto; align-self: center; color: var(--muted); text-decoration: none;
-    font-family: var(--serif); font-size: 1.3rem; }
-  nav.tabs .tablink:hover { color: var(--amber); }
   .grid { display: grid; gap: .75rem 1rem; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
   .grid .wide { grid-column: 1 / -1; }
   fieldset { border: 1px solid var(--line); border-radius: 6px; padding: .9rem 1rem 1rem; margin: 1rem 0 0; }
@@ -103,12 +100,25 @@
   .msg.err { color: #f08a78; } .msg.ok { color: var(--ok); }
 
   /* Tabs + Werkzeugleiste */
-  nav.tabs { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--line); margin: 1rem 0; }
-  nav.tabs button {
-    background: none; border: 0; padding: .6rem 0; cursor: pointer; color: var(--muted);
-    font-family: var(--serif); font-size: 1.5rem; border-bottom: 2px solid transparent; margin-bottom: -1px;
-  }
-  nav.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--amber); }
+  /* Hauptnavigation: zwei Menüs ☰ („Mein Archiv“, „Wissen“) */
+  nav.tabs { display: flex; gap: .6rem; border-bottom: 1px solid var(--line); margin: 1rem 0; padding-bottom: .8rem; position: relative; z-index: 20; }
+  .nav-grp { position: relative; min-width: 0; }
+  .nav-burger { display: flex; align-items: center; gap: .65rem; width: 100%; min-width: 12rem; margin: 0; padding: .45rem 1rem .5rem .75rem;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: var(--muted); cursor: pointer; text-align: left; font: inherit; }
+  .nav-i { font-size: 1.35rem; line-height: 1; }
+  .nav-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+  .nav-t small { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+  .nav-cur { font-family: var(--serif); font-size: 1.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-grp.on .nav-burger { border-color: var(--amber); }
+  .nav-grp.on .nav-i { color: var(--amber); }
+  .nav-grp.on .nav-cur { color: var(--text); }
+  .nav-burger[aria-expanded="true"] { border-color: var(--amber); }
+  .nav-menu { position: absolute; top: calc(100% + .3rem); left: 0; min-width: 100%; width: max-content; max-width: 85vw; z-index: 30;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); padding: .3rem 0; }
+  .nav-menu button { display: block; width: 100%; margin: 0; padding: .7rem 1.2rem; text-align: left; background: none; border: 0;
+    color: var(--text); font-family: var(--serif); font-size: 1.35rem; cursor: pointer; }
+  .nav-menu button:hover, .nav-menu button:focus-visible { background: rgba(255,255,255,.05); }
+  .nav-menu button[aria-current="page"] { color: var(--amber); }
   .toolbar { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; margin-bottom: 1rem; }
   .toolbar .grow { flex: 1 1 220px; }
   .toolbar select { width: auto; }
@@ -464,9 +474,10 @@
   body:has(dialog[open]) { overflow: hidden; }     /* Seite hinter dem Dialog bleibt stehen */
   @media (max-width: 700px) {
     header.top, main { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
-    nav.tabs { flex-wrap: wrap; gap: .1rem 1.1rem; }
-    nav.tabs button, nav.tabs .tablink { font-size: 1.25rem; }
-    nav.tabs .tablink { margin-left: 0; }
+    .nav-grp { flex: 1 1 0; }
+    .nav-burger { min-width: 0; padding: .4rem .7rem .45rem .6rem; gap: .5rem; }
+    .nav-cur { font-size: 1.2rem; }
+    .nav-grp:last-child .nav-menu { left: auto; right: 0; }
     .grid { grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); }
     .cam { flex-wrap: wrap; }
 
@@ -531,15 +542,28 @@
 
   <!-- App -->
   <section id="app" class="hidden">
-    <nav class="tabs" role="tablist">
-      <button role="tab" id="tab-rolls" aria-selected="true">Meine Filme</button>
-      <button role="tab" id="tab-inv" aria-selected="false">Vorrat</button>
-      <button role="tab" id="tab-cams" aria-selected="false">Kameras</button>
-      <button role="tab" id="tab-calc" aria-selected="false">Rechner</button>
-      <button role="tab" id="tab-guide" aria-selected="false">Anleitung</button>
-      <button role="tab" id="tab-hb" aria-selected="false" class="hidden">Handbuch</button>
-      <button role="tab" id="tab-tb" aria-selected="false" class="hidden">Tabellen</button>
-      <a class="tablink" href="datenbank.html">Datenbank ↗</a>
+    <nav class="tabs" aria-label="Bereiche der App">
+      <div class="nav-grp on" data-grp="archiv">
+        <button type="button" class="nav-burger" aria-expanded="false" aria-controls="nav-m-archiv">
+          <span class="nav-i" aria-hidden="true">☰</span><span class="nav-t"><small>Mein Archiv</small><span class="nav-cur">Meine Filme</span></span>
+        </button>
+        <div class="nav-menu hidden" id="nav-m-archiv">
+          <button type="button" id="tab-rolls" aria-current="page">Meine Filme</button>
+          <button type="button" id="tab-inv">Vorrat</button>
+          <button type="button" id="tab-cams">Kameras</button>
+        </div>
+      </div>
+      <div class="nav-grp" data-grp="wissen">
+        <button type="button" class="nav-burger" aria-expanded="false" aria-controls="nav-m-wissen">
+          <span class="nav-i" aria-hidden="true">☰</span><span class="nav-t"><small>Wissen</small><span class="nav-cur">Rechner</span></span>
+        </button>
+        <div class="nav-menu hidden" id="nav-m-wissen">
+          <button type="button" id="tab-calc">Rechner</button>
+          <button type="button" id="tab-guide">Anleitung</button>
+          <button type="button" id="tab-tb" class="hidden">Tabellen</button>
+          <button type="button" id="tab-hb" class="hidden">Handbuch</button>
+        </div>
+      </div>
     </nav>
 
     <div id="view-rolls">
@@ -1146,14 +1170,36 @@ async function loadAll() {
 let hbBack = "rolls";   // Reiter, zu dem „✕“ im Buch zurückführt
 function showTab(name) {
   if (name !== "hb") document.body.classList.remove("hb-full");
-  const cur = document.querySelector('.tabs [aria-selected="true"]')?.id.slice(4);
+  const cur = document.querySelector('.tabs [aria-current="page"]')?.id.slice(4);
   if (name === "hb" && cur && cur !== "hb") hbBack = cur;
   for (const t of ["rolls", "inv", "cams", "calc", "guide", "hb", "tb"]) {
     $("#view-" + t).classList.toggle("hidden", name !== t);
-    $("#tab-" + t).setAttribute("aria-selected", name === t);
+    if (name === t) $("#tab-" + t).setAttribute("aria-current", "page"); else $("#tab-" + t).removeAttribute("aria-current");
   }
+  navSync(name);
   if (name !== "tb") { $("#tb-top").classList.add("hidden"); $("#tb-menu").classList.add("hidden"); $("#tb-burger").setAttribute("aria-expanded", "false"); }
 }
+// Menüs ☰: die aktive Gruppe zeigt den gewählten Bereich, die andere den zuletzt dort gewählten
+function navSync(name) {
+  const grp = { rolls: "archiv", inv: "archiv", cams: "archiv", calc: "wissen", guide: "wissen", tb: "wissen", hb: "wissen" }[name];
+  document.querySelectorAll(".nav-grp").forEach((g) => {
+    const on = g.dataset.grp === grp; g.classList.toggle("on", on);
+    if (on) g.querySelector(".nav-cur").textContent = $("#tab-" + name).textContent;
+  });
+  navClose();
+}
+function navClose(keep) {
+  document.querySelectorAll(".nav-grp").forEach((g) => {
+    if (g === keep) return;
+    g.querySelector(".nav-menu").classList.add("hidden"); g.querySelector(".nav-burger").setAttribute("aria-expanded", "false");
+  });
+}
+document.querySelectorAll(".nav-burger").forEach((b) => b.onclick = () => {
+  const g = b.closest(".nav-grp"), m = g.querySelector(".nav-menu"), open = m.classList.contains("hidden");
+  navClose(g); m.classList.toggle("hidden", !open); b.setAttribute("aria-expanded", open);
+});
+document.addEventListener("click", (e) => { if (!e.target.closest(".nav-grp")) navClose(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") navClose(); });
 $("#tab-rolls").onclick = () => showTab("rolls");
 $("#tab-cams").onclick = () => showTab("cams");
 $("#tab-inv").onclick = () => showTab("inv");
