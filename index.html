@@ -249,7 +249,7 @@
   .tb-burger { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: .6rem; margin: 0; padding: .55rem .8rem; text-align: left;
     background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; cursor: pointer; }
   .tb-burger-i { font-size: 1.25rem; line-height: 1; color: var(--amber); }
-  #tb-cur { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--serif); font-size: 1.15rem; }
+  #tb-cur, .sm-cur { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--serif); font-size: 1.15rem; }
   .tb-burger[aria-expanded="true"] { border-color: var(--amber); }
   .tb-menu { position: absolute; top: calc(100% - .2rem); left: 0; right: 0; max-height: min(70vh, 34rem); overflow-y: auto; z-index: 9;
     background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); padding: .3rem 0; }
@@ -266,6 +266,13 @@
     color: var(--text); font: inherit; font-size: .95rem; cursor: pointer; }
   .tb-menu button:hover, .tb-menu button:focus-visible { background: rgba(255,255,255,.05); }
   .tb-menu button.all { color: var(--amber); }
+  /* Menü ☰ in Rechner und Anleitung (gleiche Leiste wie bei den Tabellen) */
+  .sm-menu button { padding: .65rem 1.1rem; font-family: var(--serif); font-size: 1.2rem; }
+  .sm-menu button[aria-current="true"] { color: var(--amber); }
+  .sm-grp { padding: .8rem 1.1rem .15rem; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .sm-grp:first-child { padding-top: .4rem; }
+  .sm-item > summary { pointer-events: none; list-style: none; }
+  .sm-item > summary::-webkit-details-marker { display: none; }
   .tb-intro { color: var(--muted); font-size: .92rem; margin: .2rem 0 0; }
   .tb-intro h2 { display: none; }
   .tb-pager { display: flex; justify-content: space-between; gap: .6rem; margin: 2rem 0 .5rem; }
@@ -1176,6 +1183,7 @@ function showTab(name) {
     if (name === t) $("#tab-" + t).setAttribute("aria-current", "page"); else $("#tab-" + t).removeAttribute("aria-current");
   }
   navSync(name);
+  window.calcMenu?.close?.(); window.guideMenu?.close?.();
   if (name !== "tb") { $("#tb-top").classList.add("hidden"); $("#tb-menu").classList.add("hidden"); $("#tb-burger").setAttribute("aria-expanded", "false"); }
 }
 // Menüs ☰: beide zeigen nur ihren Namen, die aktive Gruppe ist orange umrandet
@@ -1230,8 +1238,48 @@ $("#view-guide").addEventListener("click", (e) => {
   if (!link) return;
   e.preventDefault();
   showTab("calc");
-  document.getElementById(link.dataset.calc).scrollIntoView({ block: "center" });
+  window.calcMenu.show(link.dataset.calc);
 });
+
+/* ---------- Menü ☰ für Rechner und Anleitung: immer nur ein Abschnitt zu sehen ---------- */
+function secMenu(view, key, items, groups) {
+  const bar = document.createElement("div"); bar.className = "tb-bar";
+  bar.innerHTML = '<button type="button" class="tb-burger" aria-expanded="false"><span class="tb-burger-i" aria-hidden="true">☰</span><span class="sm-cur"></span></button>' +
+    '<nav class="tb-menu sm-menu hidden"></nav>';
+  view.prepend(bar);
+  const menu = bar.querySelector("nav"), btn = bar.querySelector(".tb-burger"), cur = bar.querySelector(".sm-cur");
+  menu.setAttribute("aria-label", "Abschnitte");
+  menu.innerHTML = items.map((it, i) => (groups?.[i] ? `<div class="sm-grp">${esc(groups[i])}</div>` : "") +
+    `<button type="button" data-i="${i}">${esc(it.title)}</button>`).join("");
+  items.forEach((it) => it.el.classList.add("sm-item"));
+  const pager = document.createElement("div"); pager.className = "tb-pager";
+  const open = (o) => { menu.classList.toggle("hidden", !o); btn.setAttribute("aria-expanded", o); };
+  function show(i, scroll) {
+    if (!items[i]) return;
+    items.forEach((it, k) => it.el.classList.toggle("hidden", k !== i));
+    if (items[i].el.tagName === "DETAILS") items[i].el.open = true;
+    cur.textContent = items[i].title;
+    menu.querySelectorAll("button").forEach((b) => b.setAttribute("aria-current", +b.dataset.i === i));
+    pager.innerHTML = (items[i - 1] ? `<button type="button" class="btn ghost small" data-i="${i - 1}">← ${esc(items[i - 1].title)}</button>` : "") +
+      (items[i + 1] ? `<button type="button" class="btn ghost small next" data-i="${i + 1}">${esc(items[i + 1].title)} →</button>` : "");
+    items[i].el.after(pager);
+    localStorage.setItem(key, items[i].title);
+    open(false);
+    if (scroll) window.scrollTo({ top: Math.max(0, view.getBoundingClientRect().top + window.scrollY - 8) });
+  }
+  btn.onclick = () => open(menu.classList.contains("hidden"));
+  menu.onclick = pager.onclick = (e) => { const b = e.target.closest("button[data-i]"); if (b) show(+b.dataset.i, true); };
+  document.addEventListener("click", (e) => { if (!bar.contains(e.target)) open(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") open(false); });
+  const last = items.findIndex((it) => it.title === localStorage.getItem(key));
+  show(last >= 0 ? last : 0);
+  return { show: (id) => show(items.findIndex((it) => it.el.id === id), true), close: () => open(false) };
+}
+window.calcMenu = secMenu($("#view-calc"), "secCalc",
+  [...$("#view-calc").querySelectorAll(":scope > .calc-box")].map((el) => ({ el, title: el.querySelector("h3").textContent })));
+window.guideMenu = secMenu($("#view-guide"), "secGuide",
+  [...$("#view-guide").querySelectorAll(":scope > details")].map((el) => ({ el, title: el.querySelector(":scope > summary").textContent })),
+  { 0: "Schwarzweiß", 5: "Farbe und Dia", 8: "Allgemein" });
 
 /* ---------- Handbuch (nur für Admins, Text liegt in der Tabelle „handbuch“) ---------- */
 // Das Buch wird in Seiten umgebrochen (CSS-Spalten in einer unsichtbaren Messfläche).
