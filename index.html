@@ -560,6 +560,9 @@
   .dv-check input { width: auto; margin: 0; }
   .dv-go { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin: 1rem 0 .5rem; }
   .dv-go .btn { font-size: 1.1rem; padding: .75rem 1.5rem; }
+  .dv-more > summary { font-size: 1.2rem; }
+  .dv-more[open] > summary { margin-bottom: .6rem; }
+  #dv-more .dv-go .btn { font-size: 1rem; padding: .55rem 1rem; }
 
   .dv-run { position: fixed; inset: 0; z-index: 100; background: #000; color: var(--text); display: flex; flex-direction: column;
     padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom)); overflow-y: auto; --dv: var(--amber); }
@@ -675,32 +678,39 @@
 
     <div id="view-dev" class="hidden">
       <section class="calc-box">
-        <h3>Eigene Rezepte</h3>
-        <div class="grid"><div class="wide"><label for="dv-preset">Gespeichertes Rezept laden</label><select id="dv-preset"></select></div></div>
-        <div class="ch-act">
-          <button type="button" class="btn ghost small" id="dv-p-save">Einstellung als Rezept speichern</button>
-          <button type="button" class="btn ghost small hidden" id="dv-p-del">Rezept löschen</button>
-          <button type="button" class="btn ghost small" id="dv-p-export">Exportieren (JSON)</button>
-          <label class="btn ghost small" style="display:inline-block">Importieren (JSON)<input type="file" id="dv-p-import" accept=".json,application/json" hidden></label>
-        </div>
-        <div class="msg" id="dv-p-msg" role="status"></div>
-      </section>
-      <section class="calc-box">
-        <h3>Film und Rezept</h3>
+        <h3>Entwickeln</h3>
         <div class="grid">
           <div class="wide"><label for="dv-roll">Welcher Film wird entwickelt?</label><select id="dv-roll"></select></div>
+          <div><label for="dv-base">Grundzeit bei 20 °C (min:sek)</label><input id="dv-base" placeholder="11:00" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="dv-reels">Filme in der Dose</label>
+            <div class="dv-count"><button type="button" class="btn ghost" data-r="-1" aria-label="Ein Film weniger">−</button><output id="dv-reels">1</output><button type="button" class="btn ghost" data-r="1" aria-label="Ein Film mehr">+</button></div></div>
+        </div>
+        <p class="calc-out" id="dv-out" aria-live="polite"></p>
+        <p class="hint" id="dv-sum"></p>
+        <div class="dv-go">
+          <label class="dv-check"><input type="checkbox" id="dv-redmode"> Dunkelkammer-Modus (rot auf schwarz)</label>
+          <button type="button" class="btn" id="dv-start">Timer starten</button>
+        </div>
+      </section>
+
+      <details class="invbox dv-more" id="dv-more"><summary>Mehr Einstellungen</summary>
+      <p class="hint">Alles hier ist schon sinnvoll vorbelegt und wird gemerkt. Ändern musst du nur, was bei dir anders ist.</p>
+      <section class="calc-box">
+        <h3>Rezept</h3>
+        <div class="grid">
           <div class="wide"><label for="dv-copy">Rezept von einem früheren Film übernehmen</label><select id="dv-copy"></select><div class="hint" id="dv-copy-hint"></div></div>
           <div><label for="dv-dev">Entwickler</label><input id="dv-dev" placeholder="z. B. Rodinal" autocomplete="off"></div>
           <div><label for="dv-dil">Verdünnung</label><input id="dv-dil" placeholder="1+50" autocomplete="off"></div>
-          <div><label for="dv-base">Grundzeit bei 20 °C (min:sek)</label><input id="dv-base" placeholder="11:00" inputmode="decimal" autocomplete="off"></div>
           <div><label for="dv-push">Push/Pull</label><select id="dv-push"></select></div>
           <div><label for="dv-temp">Badtemperatur (°C)</label><input id="dv-temp" type="number" step="0.5" min="10" max="30" value="20" inputmode="decimal"></div>
-          <div><label for="dv-reels">Filme in der Dose</label>
-            <div class="dv-count"><button type="button" class="btn ghost" data-r="-1" aria-label="Ein Film weniger">−</button><output id="dv-reels">1</output><button type="button" class="btn ghost" data-r="1" aria-label="Ein Film mehr">+</button></div></div>
           <div><label for="dv-ml">Füllmenge der Dose (ml)</label><input id="dv-ml" type="number" min="50" step="10" value="300" inputmode="numeric"></div>
         </div>
-        <p class="calc-out" id="dv-out" aria-live="polite"></p>
         <p class="hint" id="dv-hint"></p>
+      </section>
+      <section class="calc-box">
+        <h3>Schritte</h3>
+        <p class="hint">Haken weg = Schritt auslassen. Kippen in Sekunden: zu Beginn, dann alle … für …; 0 = nicht kippen. „Zu Beginn“ so lang wie der Schritt = durchgehend kippen (z. B. Stoppbad).</p>
+        <div id="dv-steps"></div>
       </section>
       <section class="calc-box">
         <h3>Chemie aus dem Vorrat</h3>
@@ -714,15 +724,18 @@
         <p class="hint" id="dv-c-hint"></p>
       </section>
       <section class="calc-box">
-        <h3>Schritte</h3>
-        <p class="hint">Haken weg = Schritt auslassen. Kippen in Sekunden: zu Beginn, dann alle … für …; 0 = nicht kippen. „Zu Beginn“ so lang wie der Schritt = durchgehend kippen (z. B. Stoppbad).</p>
-        <div id="dv-steps"></div>
+        <h3>Eigene Rezepte</h3>
+        <div class="grid"><div class="wide"><label for="dv-preset">Gespeichertes Rezept laden</label><select id="dv-preset"></select></div></div>
+        <div class="ch-act">
+          <button type="button" class="btn ghost small" id="dv-p-save">Einstellung als Rezept speichern</button>
+          <button type="button" class="btn ghost small hidden" id="dv-p-del">Rezept löschen</button>
+          <button type="button" class="btn ghost small" id="dv-p-export">Exportieren (JSON)</button>
+          <label class="btn ghost small" style="display:inline-block">Importieren (JSON)<input type="file" id="dv-p-import" accept=".json,application/json" hidden></label>
+        </div>
+        <div class="msg" id="dv-p-msg" role="status"></div>
       </section>
-      <div class="dv-go">
-        <label class="dv-check"><input type="checkbox" id="dv-redmode"> Dunkelkammer-Modus (rot auf schwarz)</label>
-        <button type="button" class="btn ghost" id="dv-sound">Töne anhören</button>
-        <button type="button" class="btn" id="dv-start">Timer starten</button>
-      </div>
+      <div class="dv-go"><button type="button" class="btn ghost" id="dv-sound">Töne anhören</button></div>
+      </details>
       <p class="hint">Der Bildschirm bleibt an, solange der Timer läuft. Die Signale klingen auch, wenn das iPhone auf lautlos steht; die Lautstärke regelst du mit den Tasten. Tippen irgendwo auf die große Fläche startet den nächsten Schritt.</p>
     </div>
 
@@ -3382,6 +3395,10 @@ window.Chem = (() => {
     const total = steps.filter((s) => s.on).reduce((a, s) => a + (s.sec || 0), 0);
     if (total) parts.push(`Gesamt ohne Umfüllen: ${D.formatMinSec(total)} min`);
     $("#dv-hint").textContent = parts.join(" — ");
+    // Kurzfassung unter dem Start-Knopf: was unter „Mehr Einstellungen“ gerade gilt
+    $("#dv-sum").textContent = [[$("#dv-dev").value.trim(), $("#dv-dil").value.trim()].filter(Boolean).join(" "),
+      stops ? D.signedStops(stops) : "", `${num(T, 1)} °C`, isFinite(vol) ? `${num(vol, 0)} ml` : "",
+      steps.filter((s) => s.on).map((s) => s.name).join(" → ")].filter(Boolean).join(" · ");
     chemHint();
   }
 
