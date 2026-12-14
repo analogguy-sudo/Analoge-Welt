@@ -550,12 +550,30 @@
   .dv-tap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
     background: transparent; color: inherit; border: 0; cursor: pointer; padding: 1rem 0; min-height: 50vh; -webkit-tap-highlight-color: transparent; }
   .dv-name { font-family: var(--serif); font-size: clamp(2rem, 8vw, 3.2rem); line-height: 1.1; }
-  .dv-clock { font: 600 clamp(5rem, 26vw, 11rem)/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: -.03em; margin: .6rem 0; font-variant-numeric: tabular-nums; }
-  .dv-agi { font-size: clamp(1.2rem, 5vw, 1.7rem); min-height: 2.2em; }
-  .dv-agi.now { color: #000; background: var(--dv); border-radius: 6px; padding: .2rem .9rem; font-weight: 700; }
-  .dv-cue { font-size: 1.1rem; opacity: .8; margin-top: .4rem; }
-  .dv-run.ready .dv-clock { opacity: .55; }
+  /* Ring: der helle Bogen ist die Restzeit, die Punkte darauf sind die kommenden Kipp-Zeitpunkte */
+  .dv-ring { --W: min(80vw, 52vh, 26rem); position: relative; width: var(--W); height: var(--W); margin: 1rem 0 .6rem; }
+  .dv-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .dv-track { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 8; }
+  .dv-prog { fill: none; stroke: var(--dv); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 1000 1000;
+    transition: stroke-dashoffset .25s linear, opacity .3s; filter: drop-shadow(0 0 5px var(--dv)); }
+  .dv-agiring { fill: none; stroke: var(--dv); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1000 1000; opacity: 0; transition: stroke-dashoffset .25s linear, opacity .2s; }
+  .dv-agiring.on { opacity: .95; }
+  .dv-mark { fill: #000; transition: opacity .3s; }
+  .dv-mark.done { opacity: 0; }
+  .dv-ring-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .dv-clock { font: 600 calc(var(--W) * .25)/1 "Inter", system-ui, -apple-system, sans-serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .dv-clock.pulse { animation: dvpulse .8s ease-out; }
+  @keyframes dvpulse { 0% { transform: scale(1.14); } 100% { transform: scale(1); } }
+  .dv-agi { font-size: calc(var(--W) * .062); min-height: 1.7em; margin-top: .5rem; display: inline-flex; align-items: center; }
+  .dv-agi.now { color: #000; background: var(--dv); border-radius: 999px; padding: 0 1em; font-weight: 700; }
+  .dv-cue { font-size: 1.1rem; opacity: .8; margin-top: .2rem; }
+  .dv-run.ready .dv-prog, .dv-run.paused .dv-prog { opacity: .35; }
+  .dv-run.ready .dv-clock, .dv-run.paused .dv-clock { opacity: .6; }
   .dv-run.over .dv-clock { color: var(--dv); }
+  .dv-run.over .dv-track { stroke: var(--dv); animation: dvblink 1s steps(2) infinite; }
+  @keyframes dvblink { 50% { opacity: .2; } }
+  .dv-run.red .dv-track { stroke: #1f0302; }
+  .dv-run.red.over .dv-track { stroke: var(--dv); }
   .dv-run.flash { animation: dvflash .5s 3; }
   @keyframes dvflash { 50% { background: #2a0602; } }
   .dv-ctrl { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; }
@@ -654,14 +672,15 @@
       </section>
       <section class="calc-box">
         <h3>Schritte</h3>
-        <p class="hint">Haken weg = Schritt auslassen. Kippen in Sekunden: zu Beginn, dann alle … für …; 0 = nicht kippen.</p>
+        <p class="hint">Haken weg = Schritt auslassen. Kippen in Sekunden: zu Beginn, dann alle … für …; 0 = nicht kippen. „Zu Beginn“ so lang wie der Schritt = durchgehend kippen (z. B. Stoppbad).</p>
         <div id="dv-steps"></div>
       </section>
       <div class="dv-go">
         <label class="dv-check"><input type="checkbox" id="dv-redmode"> Dunkelkammer-Modus (rot auf schwarz)</label>
+        <button type="button" class="btn ghost" id="dv-sound">Töne anhören</button>
         <button type="button" class="btn" id="dv-start">Timer starten</button>
       </div>
-      <p class="hint">Der Bildschirm bleibt an, solange der Timer läuft. Auf dem iPhone den Lautlos-Schalter aus, sonst hörst du die Signale nicht. Tippen irgendwo auf die große Fläche startet den nächsten Schritt.</p>
+      <p class="hint">Der Bildschirm bleibt an, solange der Timer läuft. Die Signale klingen auch, wenn das iPhone auf lautlos steht; die Lautstärke regelst du mit den Tasten. Tippen irgendwo auf die große Fläche startet den nächsten Schritt.</p>
     </div>
 
     <div id="view-inv" class="hidden">
@@ -1085,8 +1104,18 @@
   <div class="dv-top"><span id="dv-stepno"></span><button type="button" class="dv-mini" id="dv-redtoggle">Rotlicht</button></div>
   <button type="button" class="dv-tap" id="dv-tap">
     <span class="dv-name" id="dv-name"></span>
-    <span class="dv-clock" id="dv-clock">0:00</span>
-    <span class="dv-agi" id="dv-agi"></span>
+    <span class="dv-ring">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="dv-track" cx="100" cy="100" r="90"/>
+        <circle class="dv-prog" id="dv-prog" cx="100" cy="100" r="90" pathLength="1000" transform="rotate(-90 100 100)"/>
+        <circle class="dv-agiring" id="dv-agiring" cx="100" cy="100" r="77" pathLength="1000" transform="rotate(-90 100 100)"/>
+        <g id="dv-marks"></g>
+      </svg>
+      <span class="dv-ring-in">
+        <span class="dv-clock" id="dv-clock">0:00</span>
+        <span class="dv-agi" id="dv-agi"></span>
+      </span>
+    </span>
     <span class="dv-cue" id="dv-cue"></span>
   </button>
   <div class="dv-end hidden" id="dv-end"></div>
@@ -1215,7 +1244,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="nrechner.js?v=4"></script>
-<script src="devtimer.js?v=1"></script>
+<script src="devtimer.js?v=2"></script>
 <script>
 let db;
 try {
@@ -3060,6 +3089,7 @@ $("#cams").onclick = async (e) => {
     baseTemp = +o.baseTemp || 20; reels = Math.max(1, Math.min(20, +o.reels || 1));
     if (Array.isArray(o.steps)) steps = D.DEFAULT_STEPS.map((d) => {
       const s = o.steps.find((x) => x.key === d.key);
+      if (s && d.key === "stop" && s.agi && +s.agi.first === 15 && !+s.agi.every) s.agi = { ...d.agi };   // alte Vorgabe (15 s) → durchgehend
       return s ? { ...clone(d), on: !!s.on, sec: +s.sec || d.sec, agi: d.agi ? { ...d.agi, ...(s.agi || {}) } : undefined } : clone(d);
     });
   }
@@ -3072,7 +3102,8 @@ $("#cams").onclick = async (e) => {
       ${st.agi ? `<div class="dv-agi">Kippen:
         <input type="number" min="0" data-f="first" value="${st.agi.first}" aria-label="${esc(st.name)}: Sekunden Kippen zu Beginn"> s zu Beginn, dann alle
         <input type="number" min="0" data-f="every" value="${st.agi.every}" aria-label="${esc(st.name)}: Abstand in Sekunden"> s für
-        <input type="number" min="0" data-f="dur" value="${st.agi.dur}" aria-label="${esc(st.name)}: Dauer in Sekunden"> s</div>` : ""}
+        <input type="number" min="0" data-f="dur" value="${st.agi.dur}" aria-label="${esc(st.name)}: Dauer in Sekunden"> s</div>`
+        : st.key === "wet" ? `<div class="dv-agi">Nicht kippen, sonst gibt es Schaum und Flecken. Einfüllen, stehen lassen, danach direkt aufhängen.</div>` : ""}
     </div>`).join("");
   }
   $("#dv-steps").addEventListener("input", (e) => {
@@ -3176,29 +3207,92 @@ $("#cams").onclick = async (e) => {
 
   /* --- Ton, Vibration, Bildschirm an --- */
   let ac = null, wake = null;
+  // iPhone: Web-Audio ist sonst „Umgebungston“ und bleibt bei Lautlos stumm. Als Wiedergabe angemeldet
+  // (iOS 17+: audioSession; ältere: ein stummes <audio> im selben Tipp) klingen die Signale trotzdem.
+  let keepAlive = null;
+  function silentWav() {
+    const n = 4410, b = new DataView(new ArrayBuffer(44 + n)), w = (o, str) => [...str].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    w(0, "RIFF"); b.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+    b.setUint32(24, 44100, true); b.setUint32(28, 44100, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, "data"); b.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+  }
   function unlockAudio() {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+    try {
+      if (!keepAlive) { keepAlive = new Audio(silentWav()); keepAlive.loop = true; keepAlive.setAttribute("playsinline", ""); }
+      if (keepAlive.paused) keepAlive.play().catch(() => {});
+    } catch {}
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === "suspended") ac.resume();
+      if (ac.state !== "running") ac.resume();   // auch „interrupted“ (nach Sperre oder Anruf)
       const o = ac.createOscillator(), g = ac.createGain(); g.gain.value = 0; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .01);
     } catch {}
   }
-  function beep(freq, dur, n = 1) {
+  // Signale: weiche Glocken- und Holzklänge, je Ereignis eine eigene kleine Melodie
+  // Note: [Frequenz, Abstand zur nächsten Note in s, Klang ("bell" | "wood"), Nachklang in s, Lautstärke]
+  const SIGNALS = {
+    start: [[880, .1, "wood", .12, .7]],                                                   // Holz-Tock: Schritt läuft
+    pip: [[660, .1, "wood", .1, .45]],                                                     // 3 … 1 vor dem Kippen: leises Tock
+    agiOn: [[659, .17, "bell", .9, .8], [988, .1, "bell", 1.2, .9]],                       // Ding-Dong aufwärts: jetzt kippen
+    agiOff: [[784, .1, "bell", .8, .55]],                                                  // ein weicher Ton: Kippen aus
+    warn: [[1047, .2, "bell", .7, .6], [1047, .1, "bell", .9, .6]],                        // zwei helle Töne: noch 10 s
+    tick: [[990, .1, "wood", .1, .75]],                                                    // Countdown 5 … 2: Tock
+    tickLast: [[1319, .1, "bell", .7, .8]],                                                // Countdown 1: heller Glockenton
+    over: [[784, .18, "bell", 1.1, .9], [988, .18, "bell", 1.1, .9], [1175, .7, "bell", 1.4, 1],
+           [784, .18, "bell", 1.1, .9], [988, .18, "bell", 1.1, .9], [1175, .1, "bell", 1.8, 1]],   // Glockenspiel zweimal: ausgießen
+    end: [[523, .15, "bell", 1, .8], [659, .15, "bell", 1, .8], [784, .15, "bell", 1, .8], [1047, .1, "bell", 2.2, 1]],   // Akkord: fertig
+  };
+  const VIBRATE = { start: 60, pip: 25, agiOn: [200, 80, 300], agiOff: 120, warn: [80, 120, 80], tick: 40, tickLast: 120, over: [400, 150, 400, 150, 600], end: [200, 100, 200, 100, 500] };
+  let out = null;
+  function note(freq, t, kind, ring, vol) {
+    // Glocke: Grundton plus leise Obertöne, die schneller verklingen. Holz: kurzer Ton mit kleinem Tonhöhen-Fall.
+    const parts = kind === "bell" ? [[1, 1, 1], [2, .28, .55], [3, .1, .35], [4.16, .05, .25]] : [[1, 1, 1], [2.5, .15, .5]];
+    for (const [mul, amp, len] of parts) {
+      const o = ac.createOscillator(), g = ac.createGain(), v = .5 * vol * amp, end = t + Math.max(.05, ring * len);
+      o.type = "sine";
+      o.frequency.setValueAtTime(freq * mul * (kind === "wood" ? 1.25 : 1), t);
+      if (kind === "wood") o.frequency.exponentialRampToValueAtTime(freq * mul, t + .02);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .004);
+      g.gain.exponentialRampToValueAtTime(.0001, end);
+      o.connect(g).connect(out); o.start(t); o.stop(end + .02);
+    }
+  }
+  function signal(name) {
     try {
       if (ac) {
-        if (ac.state === "suspended") ac.resume();
-        let t = ac.currentTime + .02;
-        for (let k = 0; k < n; k++) {
-          const o = ac.createOscillator(), g = ac.createGain();
-          o.frequency.value = freq; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.45, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-          o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02); t += dur + .12;
+        if (ac.state !== "running") ac.resume();
+        if (!out) {   // sanfter Kompressor: lauter, ohne zu verzerren
+          const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = .003; comp.release.value = .2;
+          out = ac.createGain(); out.gain.value = 1; out.connect(comp).connect(ac.destination);
         }
+        let t = ac.currentTime + .02;
+        for (const [freq, step, kind, ring, vol] of SIGNALS[name]) { note(freq, t, kind, ring, vol); t += step; }
       }
     } catch {}
-    try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(n > 1 ? [180, 90, 180] : 120); } catch {}
+    try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(VIBRATE[name]); } catch {}
   }
+  // Bildschirm an lassen: Wake Lock (https, iOS 16.4+). Zusätzlich läuft ein winziges schwarzes Video in Schleife,
+  // denn solange ein Video spielt, sperrt das iPhone nicht (hilft bei älterem iOS, in der Home-Bildschirm-App und ohne https).
+  const WACH_MP4 = "data:video/mp4;base64,AAAAHGZ0eXBtcDQyAAAAAWlzb21tcDQxbXA0MgAAAAFtZGF0AAAAAAAAATUAAAA2BgUtR1ZK3FxMQz+U78URPNFDqAEAAAMAAQMAAAMAAQIAAAfQCwAAAwAAAwAAAwAyDAORPwGAAAAALCW4IACD/x67v//kEgSNX+DnNZFyOrEq66nhSLYlwKvMIM3cpcAAG+Bdb8yAAAAADyHhEEEnXfoYSg9cljlWaAAAABEhqIKEEX+j+g7Cc4Y8f4XAcgAAABEBqMGIIv+j+g7Cc4Y8f4XAcgAAABEBqMOIIP+geXuBSKZSMXTBSQAAABEh4yGiIe9FjGwMfYDlxJDJgAAAABEhqQaEPf+cezbAxVJwsShQrwAAABEBqUWIIv+j+g7Cc4Y8f4XAcgAAABEBqUeIIP+geXuBSKZSMXTBSQAAABEh5SWiIe9FjGwMfYDlxJDJgAAAA0xtb292AAAAbG12aGQAAAAA50XEoudFxKIAAAJYAAACWAABAAABAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAC2HRyYWsAAABcdGtoZAAAAAHnRcSi50XEogAAAAEAAAAAAAACWAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAEAAAAAAEAAAABAAAAAAACRlZHRzAAAAHGVsc3QAAAAAAAAAAQAAAlgAAAB4AAEAAAAAAlBtZGlhAAAAIG1kaGQAAAAA50XEoudFxKIAAAJYAAACWFXEAAAAAAAxaGRscgAAAAAAAAAAdmlkZQAAAAAAAAAAAAAAAENvcmUgTWVkaWEgVmlkZW8AAAAB921pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAbdzdGJsAAAAoXN0c2QAAAAAAAAAAQAAAJFhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGP//AAAAJ2F2Y0MBZAAL/+EADCdkAAusVlDDeBZgpQEABCjuPLD9+PgAAAAACmZpZWwBAAAAAApjaHJtAAAAAAAYc3R0cwAAAAAAAAABAAAACgAAADwAAABgY3R0cwAAAAAAAAAKAAAAAQAAAHgAAAABAAABLAAAAAEAAAB4AAAAAQAAAAAAAAABAAAAPAAAAAEAAAEsAAAAAQAAAHgAAAABAAAAAAAAAAEAAAA8AAAAAQAAAHgAAAAUc3RzcwAAAAAAAAABAAAAAQAAABZzZHRwAAAAACAQEBgYEBAYGBAAAAAcc3RzYwAAAAAAAAABAAAAAQAAAAoAAAABAAAAPHN0c3oAAAAAAAAAAAAAAAoAAABqAAAAEwAAABUAAAAVAAAAFQAAABUAAAAVAAAAFQAAABUAAAAVAAAAFHN0Y28AAAAAAAAAAQAAACw=";   // 1 s Schwarz, 16×16 px
+  let wakeVid = null;
   async function lockScreen() {
-    try { if ("wakeLock" in navigator && !wake && document.visibilityState === "visible") { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch {}
+    if (document.visibilityState !== "visible") return;
+    try {
+      if (!wakeVid) {
+        wakeVid = document.createElement("video");
+        Object.assign(wakeVid, { src: WACH_MP4, muted: true, loop: true, playsInline: true });
+        wakeVid.setAttribute("muted", ""); wakeVid.setAttribute("playsinline", ""); wakeVid.setAttribute("aria-hidden", "true");
+        wakeVid.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";
+        document.body.append(wakeVid);
+      }
+      if (wakeVid.paused) wakeVid.play().catch(() => {});
+    } catch {}
+    try { if ("wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch {}
+  }
+  function unlockScreen() {
+    try { wakeVid?.pause(); } catch {}
+    try { wake?.release(); } catch {} wake = null;
   }
 
   /* --- Ablauf --- */
@@ -3214,6 +3308,15 @@ $("#cams").onclick = async (e) => {
     $("#dv-redtoggle").textContent = on ? "Normal" : "Rotlicht";
   }
   $("#dv-redmode").onchange = (e) => setRed(e.target.checked);
+  // Alle Signale nacheinander vorspielen (Lautstärke prüfen, bevor das Licht ausgeht)
+  $("#dv-sound").onclick = async () => {
+    unlockAudio();
+    const b = $("#dv-sound"), list = [["pip", "Gleich kippen: 3"], ["pip", "2"], ["pip", "1"], ["agiOn", "Jetzt kippen"], ["agiOff", "Kippen aus"], ["warn", "Noch 10 Sekunden"],
+      ["tick", "5"], ["tick", "4"], ["tick", "3"], ["tick", "2"], ["tickLast", "1"], ["over", "Zeit um: ausgießen"], ["end", "Fertig"]];
+    b.disabled = true;
+    for (const [n, label] of list) { b.textContent = label; signal(n); await new Promise((r) => setTimeout(r, ["pip", "tick", "tickLast"].includes(n) ? 1000 : SIGNALS[n].reduce((a, x) => a + x[1] * 1000, 0) + SIGNALS[n].at(-1)[3] * 1000 + 300)); }
+    b.textContent = "Töne anhören"; b.disabled = false;
+  };
   $("#dv-redtoggle").onclick = () => setRed(!red);
 
   $("#dv-start").onclick = () => {
@@ -3240,20 +3343,21 @@ $("#cams").onclick = async (e) => {
     clearInterval(timer); timer = null; run = null; persist();
     R.classList.add("hidden"); document.body.style.overflow = "";
     if (meta) meta.content = metaColor;
-    try { wake?.release(); } catch {} wake = null;
+    try { keepAlive?.pause(); } catch {}
+    unlockScreen();
   }
   function finishStep() {
     const st = run.steps[run.i];
     run.done[run.i] = Math.min(elapsed(), st.sec);
     run.i++; run.acc = 0; run.t0 = 0;
     run.phase = run.i >= run.steps.length ? "end" : "ready";
-    if (run.phase === "end") { beep(880, .25, 3); try { wake?.release(); } catch {} }
+    if (run.phase === "end") { signal("end"); unlockScreen(); }
     persist(); render(true);
   }
   $("#dv-tap").onclick = () => {
     if (!run) return;
     unlockAudio();
-    if (run.phase === "ready") { run.phase = "run"; run.t0 = Date.now(); run.acc = 0; beep(660, .12); persist(); render(true); }
+    if (run.phase === "ready") { run.phase = "run"; run.t0 = Date.now(); run.acc = 0; signal("start"); persist(); render(true); }
     else if (run.phase === "pause") { run.phase = "run"; run.t0 = Date.now(); persist(); render(true); }
     else if (run.phase === "run" && elapsed() >= run.steps[run.i].sec) finishStep();
   };
@@ -3270,6 +3374,7 @@ $("#cams").onclick = async (e) => {
     finishStep();
   };
   $("#dv-abort").onclick = () => { if (confirm("Timer abbrechen? Der Durchgang wird nicht eingetragen.")) closeRun(); };
+  document.addEventListener("pointerdown", () => { if (run && run.phase !== "end") { unlockAudio(); lockScreen(); } }, true);   // nach Neuladen: erster Tipp schaltet den Ton wieder frei
   document.addEventListener("visibilitychange", () => { if (run && document.visibilityState === "visible") { lockScreen(); render(true); } });
 
   function render(force) {
@@ -3282,13 +3387,15 @@ $("#cams").onclick = async (e) => {
     $("#dv-stepno").textContent = `Schritt ${run.i + 1} von ${run.steps.length}`;
     $("#dv-name").textContent = st.name;
     const next = run.steps[run.i + 1], e = elapsed(), left = st.sec - e, over = run.phase !== "ready" && left <= 0;
-    R.classList.toggle("ready", run.phase === "ready"); R.classList.toggle("over", over);
+    R.classList.toggle("ready", run.phase === "ready"); R.classList.toggle("over", over); R.classList.toggle("paused", run.phase === "pause");
+    marks(st, run.phase === "ready" ? 0 : e);
     $("#dv-pause").textContent = run.phase === "pause" ? "Weiter" : "Pause";
     $("#dv-pause").disabled = run.phase === "ready";
     $("#dv-skip").textContent = run.phase === "ready" ? "Schritt auslassen" : "Schritt beenden";
     const agiBox = $("#dv-agi");
     if (run.phase === "ready") {
       $("#dv-clock").textContent = D.formatMinSec(st.sec);
+      ring(0, null);
       agiBox.textContent = st.agi ? "Kippen: " + D.agitationText(st.agi) : ""; agiBox.classList.remove("now");
       $("#dv-cue").textContent = run.i === 0 ? "Tippen zum Starten" : `${st.name} einfüllen, dann tippen`;
       last = { i: run.i };
@@ -3296,24 +3403,59 @@ $("#cams").onclick = async (e) => {
     }
     if (over) {
       $("#dv-clock").textContent = "+" + D.formatMinSec(-left);
+      ring(1, null);
       agiBox.textContent = ""; agiBox.classList.remove("now");
       $("#dv-cue").textContent = next ? `Ausgießen, dann tippen: weiter mit ${next.name}` : "Fertig, tippen";
-      if (!last.over) { last.over = true; if (!force || left > -2) { beep(880, .3, 3); R.classList.remove("flash"); void R.offsetWidth; R.classList.add("flash"); } }
+      if (!last.over) { last.over = true; if (!force || left > -2) { signal("over"); R.classList.remove("flash"); void R.offsetWidth; R.classList.add("flash"); } }
       return;
     }
     $("#dv-clock").textContent = D.formatMinSec(left);
     const a = D.agitationAt(e, st.sec, st.agi);
-    if (a.active) { agiBox.textContent = `Jetzt kippen · noch ${Math.ceil(a.left)} s`; agiBox.classList.add("now"); }
+    const agiLen = a.active ? (a.n === 0 ? Math.min(st.agi.first, st.sec) : Math.min(st.agi.dur, st.sec - a.n * st.agi.every)) : 0;
+    ring(e / st.sec, a.active && agiLen > 0 ? a.left / agiLen : null);
+    if (a.active) { agiBox.textContent = `Kippen · ${Math.ceil(a.left)}`; agiBox.classList.add("now"); }
     else { agiBox.textContent = a.next != null ? `Kippen in ${D.formatMinSec(a.next)}` : st.agi ? "Nicht mehr kippen" : ""; agiBox.classList.remove("now"); }
+    const sLeft = Math.ceil(left - 1e-9), sAgi = a.next != null ? Math.ceil(a.next - 1e-9) : null;
     $("#dv-cue").textContent = run.phase === "pause" ? "Pausiert" : left <= 10 ? "Gleich ausgießen" : next ? `Danach: ${next.name}` : "Letzter Schritt";
     // Signale nur bei echten Wechseln (nicht beim Neuladen der Seite)
     const key = a.active ? "a" + a.n : "w";
     if (last.i === run.i && run.phase === "run") {
-      if (key !== last.key && a.active) beep(990, .12, 2);
-      else if (key !== last.key && last.key?.startsWith("a")) beep(660, .1);
-      if (left <= 10 && !last.warn && st.sec > 20) beep(1200, .08);
+      if (key !== last.key && a.active) signal("agiOn");
+      else if (key !== last.key && last.key?.startsWith("a")) signal("agiOff");
+      if (left <= 10 && left > 5 && !last.warn && st.sec > 20) signal("warn");
+      // Countdown: die letzten 5 Sekunden piepen, die letzte höher; vor dem Kippen 3 leise Pips
+      if (sLeft <= 5 && sLeft >= 1 && last.s != null && sLeft !== last.s) {
+        signal(sLeft === 1 ? "tickLast" : "tick");
+        const c = $("#dv-clock"); c.classList.remove("pulse"); void c.offsetWidth; c.classList.add("pulse");
+      } else if (sAgi != null && sAgi <= 3 && sAgi >= 1 && last.sa != null && sAgi !== last.sa && sLeft > 5) signal("pip");
     }
-    last = { i: run.i, key, warn: left <= 10, over: false };
+    last = { i: run.i, key, warn: left <= 10, over: false, s: run.phase === "run" ? sLeft : null, sa: run.phase === "run" ? sAgi : null };
+  }
+
+  // Ring: p = verstrichener Anteil (0 voll, 1 leer); ag = Restanteil des laufenden Kippens (innerer Ring)
+  function ring(p, ag) {
+    $("#dv-prog").style.strokeDashoffset = String(-1000 * Math.min(1, Math.max(0, p)));
+    const r = $("#dv-agiring");
+    r.classList.toggle("on", ag != null);
+    if (ag != null) r.style.strokeDashoffset = String(-1000 * (1 - Math.min(1, Math.max(0, ag))));
+  }
+  // Punkte auf dem Ring: wann gekippt wird; schon vorbei = ausgeblendet
+  function marks(st, e) {
+    const g = $("#dv-marks"), id = run.i + ":" + st.sec;
+    if (g.dataset.id !== id) {
+      const ts = [];
+      if (st.agi) {
+        const first = +st.agi.first || 0, every = +st.agi.every || 0, dur = +st.agi.dur || 0;
+        if (first > 0) ts.push(0);
+        if (every > 0 && dur > 0) for (let t = every; t < st.sec; t += every) if (t >= first) ts.push(t);
+      }
+      g.innerHTML = ts.length > 120 ? "" : ts.map((t) => {
+        const w = (t / st.sec) * 2 * Math.PI - Math.PI / 2;
+        return `<circle class="dv-mark" data-t="${t}" cx="${(100 + 90 * Math.cos(w)).toFixed(1)}" cy="${(100 + 90 * Math.sin(w)).toFixed(1)}" r="2.6"/>`;
+      }).join("");
+      g.dataset.id = id;
+    }
+    g.querySelectorAll("circle").forEach((c) => c.classList.toggle("done", +c.dataset.t < e - .2));
   }
 
   function renderEnd() {

@@ -62,3 +62,11 @@ test("Kippen aus Freitext lesen", () => {
   assert.deepEqual(D.parseAgitation("60 s zu Beginn, dann 10 s alle 3 min"), { first: 60, every: 180, dur: 10 });
   assert.equal(D.parseAgitation("ständig"), null);
 });
+
+test("Durchgehend kippen: „zu Beginn“ so lang wie der Schritt", () => {
+  const a = { first: 60, every: 0, dur: 0 };
+  assert.deepEqual(D.agitationAt(10, 30, a), { active: true, left: 20, n: 0 });
+  assert.deepEqual(D.agitationAt(50, 60, a), { active: true, left: 10, n: 0 });
+  const stop = D.DEFAULT_STEPS.find((s) => s.key === "stop");
+  assert.equal(stop.agi.first, stop.sec);
+});

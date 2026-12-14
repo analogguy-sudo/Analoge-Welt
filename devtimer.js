@@ -68,7 +68,7 @@
      oder { active:false, next } (nächstes Kippen in next s; null = keins mehr in diesem Schritt). */
   function agitationAt(t, total, agi) {
     if (!agi) return { active: false, next: null };
-    const first = Math.max(0, +agi.first || 0), every = Math.max(0, +agi.every || 0), dur = Math.max(0, +agi.dur || 0);
+    const first = Math.min(total, Math.max(0, +agi.first || 0)), every = Math.max(0, +agi.every || 0), dur = Math.max(0, +agi.dur || 0);
     if (t < first) return { active: true, left: first - t, n: 0 };
     if (!(every > 0) || !(dur > 0)) return { active: false, next: null };
     const k = Math.floor(t / every);                     // Kippen bei every, 2·every, …
@@ -93,7 +93,7 @@
   const DEFAULT_STEPS = [
     { key: "pre", name: "Vorwässern", sec: 60, on: true },
     { key: "dev", name: "Entwickler", sec: 0, on: true, agi: { first: 30, every: 60, dur: 10 } },
-    { key: "stop", name: "Stoppbad", sec: 60, on: true, agi: { first: 15, every: 0, dur: 0 } },
+    { key: "stop", name: "Stoppbad", sec: 60, on: true, agi: { first: 60, every: 0, dur: 0 } },   // durchgehend kippen
     { key: "fix", name: "Fixierer", sec: 300, on: true, agi: { first: 30, every: 60, dur: 10 } },
     { key: "wash", name: "Wässern", sec: 600, on: true },
     { key: "wet", name: "Netzmittel", sec: 60, on: true },
