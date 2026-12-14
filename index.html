@@ -695,16 +695,16 @@
           <div><label for="dv-base">Grundzeit bei 20 °C (min:sek)</label><input id="dv-base" placeholder="11:00" inputmode="decimal" autocomplete="off"></div>
           <div><label for="dv-push">Push/Pull</label><select id="dv-push"></select></div>
           <div><label for="dv-temp">Badtemperatur (°C)</label><input id="dv-temp" type="number" step="0.5" min="10" max="30" value="20" inputmode="decimal"></div>
-          <div><label for="dv-reels">Spulen in der Dose</label>
-            <div class="dv-count"><button type="button" class="btn ghost" data-r="-1" aria-label="Eine Spule weniger">−</button><output id="dv-reels">1</output><button type="button" class="btn ghost" data-r="1" aria-label="Eine Spule mehr">+</button></div></div>
-          <div><label for="dv-ml">Chemie je Spule (ml)</label><input id="dv-ml" type="number" min="50" step="10" value="300" inputmode="numeric"></div>
+          <div><label for="dv-reels">Filme in der Dose</label>
+            <div class="dv-count"><button type="button" class="btn ghost" data-r="-1" aria-label="Ein Film weniger">−</button><output id="dv-reels">1</output><button type="button" class="btn ghost" data-r="1" aria-label="Ein Film mehr">+</button></div></div>
+          <div><label for="dv-ml">Füllmenge der Dose (ml)</label><input id="dv-ml" type="number" min="50" step="10" value="300" inputmode="numeric"></div>
         </div>
         <p class="calc-out" id="dv-out" aria-live="polite"></p>
         <p class="hint" id="dv-hint"></p>
       </section>
       <section class="calc-box">
         <h3>Chemie aus dem Vorrat</h3>
-        <p class="hint">Wähle die Ansätze, die du benutzt. Nach dem Eintragen ins Logbuch wird je Spule ein Film abgezogen.</p>
+        <p class="hint">Wähle die Ansätze, die du benutzt. Nach dem Eintragen ins Logbuch wird je Film in der Dose ein Film abgezogen (1 Kleinbild = 1 Rollfilm 120).</p>
         <div class="grid">
           <div><label for="dv-c-dev">Entwickler</label><select id="dv-c-dev" data-k="dev" data-art="entwickler"></select></div>
           <div><label for="dv-c-stop">Stoppbad</label><select id="dv-c-stop" data-k="stop" data-art="stopp"></select></div>
@@ -1229,7 +1229,7 @@
         <div><label for="f-dil">Verdünnung</label><input id="f-dil" name="dilution" placeholder="1+50"></div>
         <div><label for="f-temp">Temperatur (°C)</label><input id="f-temp" name="temp_c" type="number" step="0.1" placeholder="20"></div>
         <div><label for="f-time">Zeit (min:sek)</label><input id="f-time" name="time_min" placeholder="11:30"></div>
-        <div><label for="f-reels">Spulen in der Dose</label><input id="f-reels" name="reels" type="number" min="1" max="20" inputmode="numeric" placeholder="1"></div>
+        <div><label for="f-reels">Filme in der Dose</label><input id="f-reels" name="reels" type="number" min="1" max="20" inputmode="numeric" placeholder="1"></div>
         <div class="wide"><label for="f-agi">Bewegung (Kippen)</label><input id="f-agi" name="agitation" placeholder="30 s zu Beginn, dann 10 s pro Minute"></div>
       </div>
     </fieldset>
@@ -3363,7 +3363,7 @@ window.Chem = (() => {
     dev.sec = isFinite(t) ? t : 0;
     $("#dv-devtime").textContent = isFinite(t) ? D.formatMinSec(t) + " min" : "–";
     $("#dv-reels").textContent = reels;
-    const ml = +$("#dv-ml").value, vol = D.chemVolume(reels, ml), parts = [];
+    const ml = +$("#dv-ml").value, vol = ml > 0 ? ml : NaN, parts = [];
     $("#dv-out").textContent = !dev.on ? "Ohne Entwickler-Schritt." : base > 0 ? `Entwickler: ${D.formatMinSec(t)} min` : "Trage die Grundzeit aus dem Datenblatt ein.";
     if (dev.on && base > 0) {
       const f = [`Grundzeit ${D.formatMinSec(base)}`];
@@ -3372,7 +3372,13 @@ window.Chem = (() => {
       if (f.length > 1) parts.push(f.join(" · ") + " (Richtwerte, auf 15 s gerundet)");
     }
     if (!D.tempInRange(T)) parts.push(`Außerhalb von ${D.TEMP_MIN}–${D.TEMP_MAX} °C wird die Umrechnung ungenau.`);
-    if (isFinite(vol)) parts.push(`Chemie: ${reels} × ${num(ml, 0)} ml = ${num(vol, 0)} ml je Bad`);
+    if (isFinite(vol)) {
+      // Konzentrat für die Füllmenge, z. B. 1+50 in 300 ml
+      const m = String($("#dv-dil").value).match(/^\s*(\d+(?:[.,]\d+)?)\s*\+\s*(\d+(?:[.,]\d+)?)\s*$/);
+      const a = m ? parseFloat(m[1].replace(",", ".")) : 0, b = m ? parseFloat(m[2].replace(",", ".")) : 0;
+      parts.push(`Chemie: ${num(vol, 0)} ml je Bad für ${reels} ${reels === 1 ? "Film" : "Filme"}` +
+        (a > 0 && b > 0 ? ` (Entwickler ${$("#dv-dil").value.trim()}: ${num(vol * a / (a + b), 1)} ml Konzentrat + ${num(vol * b / (a + b), 1)} ml Wasser)` : ""));
+    }
     const total = steps.filter((s) => s.on).reduce((a, s) => a + (s.sec || 0), 0);
     if (total) parts.push(`Gesamt ohne Umfüllen: ${D.formatMinSec(total)} min`);
     $("#dv-hint").textContent = parts.join(" — ");
@@ -3824,7 +3830,7 @@ window.Chem = (() => {
     g.querySelectorAll("circle").forEach((c) => c.classList.toggle("done", +c.dataset.t < e - .2));
   }
 
-  // Welche Ansätze abgezogen werden: nur Schritte, die wirklich gelaufen sind; je Spule ein Film
+  // Welche Ansätze abgezogen werden: nur Schritte, die wirklich gelaufen sind; je Film in der Dose ein Film
   function chemToBook() {
     const out = {}, names = [];
     for (const [k, id] of Object.entries(run.info.chem || {})) {
@@ -3836,13 +3842,13 @@ window.Chem = (() => {
   }
   function renderEnd() {
     const I = run.info, t = (k) => { const i = run.steps.findIndex((s) => s.key === k); return i >= 0 && run.done[i] > 0 ? D.formatMinSec(run.done[i]) : ""; };
-    const r = rolls.find((x) => x.id === run.rollId), vol = D.chemVolume(I.reels, I.ml);
+    const r = rolls.find((x) => x.id === run.rollId), vol = I.ml > 0 ? I.ml : NaN;
     const rows = run.steps.map((s, k) => `${esc(s.name)} ${run.done[k] > 0 ? D.formatMinSec(run.done[k]) : "ausgelassen"}`).join(" · ");
     $("#dv-end").innerHTML = `<h2 class="dv-name">Fertig</h2>
       <p>${r ? esc(rollLabel(r)) : "Ohne Film aus dem Archiv"}</p>
       <p>${esc([I.dev, I.dil].filter(Boolean).join(" ")) || "Entwickler"}${t("dev") ? `: ${t("dev")} min bei ${num(I.temp, 1)} °C` : ""}${I.stops ? ` (${D.signedStops(I.stops)})` : ""}</p>
       <p>${rows}</p>
-      <p>${I.reels} Spule(n)${isFinite(vol) ? `, ${num(vol, 0)} ml je Bad` : ""}</p>
+      <p>${I.reels} ${I.reels === 1 ? "Film" : "Filme"} in der Dose${isFinite(vol) ? `, ${num(vol, 0)} ml je Bad` : ""}</p>
       ${chemToBook().text ? `<p>Aus dem Chemie-Vorrat wird abgezogen: ${esc(chemToBook().text)}</p>` : ""}
       <div><button type="button" class="btn" id="dv-log">${r ? "Ins Logbuch eintragen" : "Als neuen Film anlegen"}</button>
       <button type="button" class="btn ghost" id="dv-close">Schließen ohne Eintrag</button></div>
@@ -3853,7 +3859,7 @@ window.Chem = (() => {
 
   async function toLog() {
     const I = run.info, t = (k) => { const i = run.steps.findIndex((s) => s.key === k); return i >= 0 && run.done[i] > 0 ? D.formatMinSec(run.done[i]) : null; };
-    const dev = run.steps.find((s) => s.key === "dev"), fix = run.steps.find((s) => s.key === "fix"), vol = D.chemVolume(I.reels, I.ml);
+    const dev = run.steps.find((s) => s.key === "dev"), fix = run.steps.find((s) => s.key === "fix"), vol = I.ml > 0 ? I.ml : NaN;
     const patch = { status: "entwickelt", developed_on: today(), developer: I.dev || null, dilution: I.dil || null,
       temp_c: t("dev") ? I.temp : null, time_min: t("dev"), agitation: dev?.agi ? D.agitationText(dev.agi) : null,
       stop_time: t("stop"), fixer_time: t("fix"), fixer_agitation: fix?.agi ? D.agitationText(fix.agi) : null,
