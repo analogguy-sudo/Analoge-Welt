@@ -73,7 +73,7 @@ test("Installation legt App-Hülle, Supabase-Bibliothek und Schriften ab", async
   await e.lifecycle("install");
   const shell = [...e.store.keys()].find((k) => k.startsWith("shell-")), libs = [...e.store.keys()].find((k) => k.startsWith("libs-"));
   assert.ok(e.store.get(shell).has(ORIGIN + "/index.html"));
-  assert.ok(e.store.get(shell).has(ORIGIN + "/devtimer.js?v=4"));
+  assert.ok(e.store.get(shell).has(ORIGIN + "/devtimer.js?v=5"));
   assert.ok(e.store.get(libs).has(SB));
   assert.ok(e.store.get(libs).has(WOFF), "Schrift-Datei aus dem CSS mitgeholt");
 });
@@ -94,7 +94,7 @@ test("eigene Dateien: mit Netz die neue Fassung, ohne Netz die gespeicherte", as
   e.net.up = false;
   assert.equal(await e.get("index.html", "navigate"), "<html>v2</html>");   // zuletzt geladene Fassung
   assert.equal(await e.get("/?tab=dev", "navigate"), "<html>v1</html>");    // Startseite mit Parametern
-  assert.equal(await e.get("devtimer.js?v=4"), "timer v1");
+  assert.equal(await e.get("devtimer.js?v=5"), "timer v1");
   assert.equal(await e.get("devtimer.js?v=9"), "timer v1");                 // andere Version: notfalls die vorhandene
 });
 

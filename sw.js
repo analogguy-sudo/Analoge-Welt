@@ -3,12 +3,12 @@
 // Feste Fremddateien (Supabase-Bibliothek mit Versionsnummer, Schrift-Dateien): aus dem Cache.
 // Supabase-Datenbank und -Anmeldung laufen nie über den Cache.
 // Bei Änderungen an dieser Datei oder der Liste unten VERSION hochzählen: alte Caches werden dann gelöscht.
-const VERSION = "ab-v1";
+const VERSION = "ab-v2";
 const SHELL = "shell-" + VERSION;
 const LIBS = "libs-" + VERSION;
 
 const SHELL_FILES = [
-  "./", "index.html", "config.js", "offline.js?v=1", "devtimer.js?v=4", "nrechner.js?v=4", "weich.css",
+  "./", "index.html", "config.js", "offline.js?v=1", "devtimer.js?v=5", "nrechner.js?v=4", "weich.css",
   "manifest.webmanifest?v=5", "favicon-32.png?v=5", "favicon.ico?v=5", "apple-touch-icon.png?v=5", "icon-192.png?v=5",
 ];
 const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";

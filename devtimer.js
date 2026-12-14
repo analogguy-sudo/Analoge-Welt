@@ -148,7 +148,56 @@
   }
   const M2_TO_BLATT = 1 / (0.18 * 0.24);   // 1 m² ≈ 23 Blatt 18×24
 
-  const api = { normalizePreset, parsePresetFile, presetFileJson, chemRest, concentrateMl, M2_TO_BLATT, PUSH_PER_STOP, PULL_PER_STOP, BASE_TEMP, TEMP_MIN, TEMP_MAX, half, stopsFromEi, pushFactor, tempFactor,
+  /* Abzüge auf Papier: Teststreifen in Blendenstufen, Belichtungszeiten in Sekunden mit einer Nachkommastelle */
+  const tenth = (x) => Math.round(x * 10) / 10;
+  // Sekunden lesen: „12,7“ → 12,7; „1:05“ → 65. NaN, wenn leer oder ungültig
+  function parseSec(s) {
+    s = String(s ?? "").trim().replace(",", ".").replace(/\s*s(ek\w*)?$/i, "");
+    if (!s) return NaN;
+    const m = s.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);
+    if (m) return tenth(+m[1] * 60 + +m[2]);
+    const n = +s;
+    return isFinite(n) && n > 0 ? tenth(n) : NaN;
+  }
+  // „8“, „12,7“, „1:05,3“ (ab einer Minute mit Minuten)
+  function formatSec(sec) {
+    const t = Math.max(0, tenth(sec));
+    if (t < 60) return t.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+    const m = Math.floor(t / 60), r = tenth(t - m * 60);
+    return m + ":" + (r < 10 ? "0" : "") + r.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  }
+  /* Teststreifen: Grundzeit = kürzester Streifen, jeder weitere um `stop` Blenden länger (1/3 → ×1,26; 1/2 → ×1,41).
+     total = Zeit, die der Streifen am Ende hat; add = Zusatzzeit beim Abdecken (erst alles, dann Streifen für Streifen abdecken). */
+  function stripTimes(baseSec, stop, count) {
+    if (!(baseSec > 0) || !(stop > 0) || !(count >= 1)) return [];
+    const out = [];
+    let prev = 0;
+    for (let i = 0; i < Math.min(12, Math.round(count)); i++) {
+      const total = tenth(baseSec * Math.pow(2, i * stop));
+      out.push({ total, add: tenth(total - prev), stops: tenth(i * stop * 100) / 100 });
+      prev = total;
+    }
+    return out;
+  }
+  // Belichtungszeit um Blendenstufen ändern (z. B. +1/3 Blende für eine Ecke)
+  const stopTime = (sec, stops) => (sec > 0 ? tenth(sec * Math.pow(2, +stops || 0)) : NaN);
+  // Papierbäder in Schalen: Schale durchgehend bewegen, darum ohne Kipp-Plan
+  const PAPER_STEPS = {
+    rc: [
+      { key: "dev", name: "Entwickler", sec: 60, on: true },
+      { key: "stop", name: "Stoppbad", sec: 15, on: true },
+      { key: "fix", name: "Fixierer", sec: 60, on: true },
+      { key: "wash", name: "Wässern", sec: 120, on: true },
+    ],
+    fb: [
+      { key: "dev", name: "Entwickler", sec: 120, on: true },
+      { key: "stop", name: "Stoppbad", sec: 30, on: true },
+      { key: "fix", name: "Fixierer", sec: 180, on: true },
+      { key: "wash", name: "Wässern", sec: 1800, on: true },
+    ],
+  };
+
+  const api = { parseSec, formatSec, stripTimes, stopTime, PAPER_STEPS, normalizePreset, parsePresetFile, presetFileJson, chemRest, concentrateMl, M2_TO_BLATT, PUSH_PER_STOP, PULL_PER_STOP, BASE_TEMP, TEMP_MIN, TEMP_MAX, half, stopsFromEi, pushFactor, tempFactor,
     tempInRange, devTime, parseMinSec, formatMinSec, signedStops, agitationAt, agitationText, parseAgitation, chemVolume, DEFAULT_STEPS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DevTimer = api;

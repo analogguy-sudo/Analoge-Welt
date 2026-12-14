@@ -569,6 +569,19 @@
   .dv-go { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin: 1rem 0 .5rem; }
   .dv-go .btn { font-size: 1.1rem; padding: .75rem 1.5rem; }
   .dv-more > summary { font-size: 1.2rem; }
+  /* Abzüge */
+  .pa-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin: 0 0 .8rem; }
+  .pa-seg button { background: transparent; color: var(--muted); border: 0; padding: .5rem 1.2rem; min-height: 2.75rem; font: inherit; cursor: pointer; }
+  .pa-seg button[aria-checked="true"] { background: var(--amber); color: #000; font-weight: 600; }
+  .pa-strips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .9rem 0 .3rem; }
+  .pa-strips button { background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .7rem; min-height: 2.75rem;
+    font-family: var(--serif); font-size: 1.2rem; cursor: pointer; }
+  .pa-strips button small { display: block; font-family: system-ui, sans-serif; font-size: .7rem; color: var(--muted); }
+  .pa-strips button.on { border-color: var(--amber); color: var(--amber); }
+  .pa-go { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .pa-go .btn { margin: 0; }
+  .dv-end .pa-sheets { display: flex; align-items: center; gap: .8rem; margin: .6rem 0; }
+  .dv-end .warn { color: #f08a78; }
   .dv-more[open] > summary { margin-bottom: .6rem; }
   #dv-more .dv-go .btn { font-size: 1rem; padding: .55rem 1rem; }
 
@@ -655,6 +668,7 @@
         <div class="nav-menu hidden" id="nav-m-archiv">
           <button type="button" id="tab-rolls" aria-current="page">Meine Filme</button>
           <button type="button" id="tab-dev">Entwickeln</button>
+          <button type="button" id="tab-print">Abzüge</button>
           <button type="button" id="tab-inv">Vorrat</button>
           <button type="button" id="tab-chem">Chemie</button>
           <button type="button" id="tab-cams">Kameras</button>
@@ -746,6 +760,56 @@
       <div class="dv-go"><button type="button" class="btn ghost" id="dv-sound">Töne anhören</button></div>
       </details>
       <p class="hint">Der Bildschirm bleibt an, solange der Timer läuft. Die Signale klingen auch, wenn das iPhone auf lautlos steht; die Lautstärke regelst du mit den Tasten. Tippen irgendwo auf die große Fläche startet den nächsten Schritt.</p>
+    </div>
+
+    <div id="view-print" class="hidden">
+      <section class="calc-box">
+        <h3>Teststreifen</h3>
+        <div class="pa-seg" role="radiogroup" aria-label="Papier">
+          <button type="button" role="radio" data-paper="rc" aria-checked="true">RC</button>
+          <button type="button" role="radio" data-paper="fb" aria-checked="false">Baryt</button>
+        </div>
+        <div class="grid">
+          <div><label for="pa-base">Grundzeit (s)</label><input id="pa-base" placeholder="8" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="pa-stop">Stufen</label><select id="pa-stop"><option value="0.333333">⅓ Blende</option><option value="0.5">½ Blende</option></select></div>
+          <div><label for="pa-n">Streifen</label>
+            <div class="dv-count"><button type="button" class="btn ghost" data-n="-1" aria-label="Ein Streifen weniger">−</button><output id="pa-n">6</output><button type="button" class="btn ghost" data-n="1" aria-label="Ein Streifen mehr">+</button></div></div>
+        </div>
+        <div class="pa-strips" id="pa-strips" aria-live="polite"></div>
+        <p class="hint" id="pa-strip-hint"></p>
+        <div class="dv-go"><button type="button" class="btn" id="pa-test">Teststreifen belichten</button></div>
+      </section>
+      <section class="calc-box">
+        <h3>Abzug</h3>
+        <div class="grid">
+          <div><label for="pa-time">Belichtungszeit (s)</label><input id="pa-time" placeholder="12,7" inputmode="decimal" autocomplete="off"></div>
+        </div>
+        <p class="hint" id="pa-c-hint"></p>
+        <div class="dv-go">
+          <label class="dv-check"><input type="checkbox" id="pa-redmode"> Dunkelkammer-Modus (rot auf schwarz)</label>
+          <span class="pa-go"><button type="button" class="btn" id="pa-expose">Belichten</button><button type="button" class="btn ghost" id="pa-bath">Bäder starten</button></span>
+        </div>
+      </section>
+
+      <details class="invbox dv-more" id="pa-more"><summary>Mehr Einstellungen</summary>
+      <section class="calc-box">
+        <h3>Bäder <span class="hint" id="pa-steps-for"></span></h3>
+        <p class="hint">Haken weg = Schritt auslassen. Die Schale bewegst du die ganze Zeit; Zeiten in min:sek. Gilt für das oben gewählte Papier.</p>
+        <div id="pa-steps"></div>
+        <div class="ch-act"><button type="button" class="btn ghost small" id="pa-steps-reset">Vorgabe wiederherstellen</button></div>
+      </section>
+      <section class="calc-box">
+        <h3>Papier-Chemie aus dem Vorrat</h3>
+        <p class="hint">Hast du von einer Sorte nur einen Ansatz, ist er schon gewählt. Nach den Bädern wird je Abzug ein Blatt abgezogen.</p>
+        <div class="grid">
+          <div><label for="pa-c-dev">Entwickler</label><select id="pa-c-dev" data-k="dev" data-art="entwickler"></select></div>
+          <div><label for="pa-c-stop">Stoppbad</label><select id="pa-c-stop" data-k="stop" data-art="stopp"></select></div>
+          <div><label for="pa-c-fix">Fixierer</label><select id="pa-c-fix" data-k="fix" data-art="fixierer"></select></div>
+        </div>
+      </section>
+      <div class="dv-go"><button type="button" class="btn ghost" id="pa-sound">Töne anhören</button></div>
+      </details>
+      <p class="hint">Teststreifen: Erst den ganzen Streifen belichten, dann nach jedem Signal einen Streifen mehr abdecken und wieder tippen. Tippe auf eine Zeit, um sie für den Abzug zu übernehmen. Belichten: Lampe an und gleichzeitig tippen, beim Signal Lampe aus.</p>
     </div>
 
     <div id="view-inv" class="hidden">
@@ -1352,7 +1416,7 @@
 <script src="config.js"></script>
 <script src="offline.js?v=1"></script>
 <script src="nrechner.js?v=4"></script>
-<script src="devtimer.js?v=4"></script>
+<script src="devtimer.js?v=5"></script>
 <script>
 let db;
 try {
@@ -1478,7 +1542,7 @@ function showTab(name) {
   if (name !== "hb") document.body.classList.remove("hb-full");
   const cur = document.querySelector('.tabs [aria-current="page"]')?.id.slice(4);
   if (name === "hb" && cur && cur !== "hb") hbBack = cur;
-  for (const t of ["rolls", "dev", "inv", "chem", "cams", "calc", "guide", "hb", "tb"]) {
+  for (const t of ["rolls", "dev", "print", "inv", "chem", "cams", "calc", "guide", "hb", "tb"]) {
     $("#view-" + t).classList.toggle("hidden", name !== t);
     if (name === t) $("#tab-" + t).setAttribute("aria-current", "page"); else $("#tab-" + t).removeAttribute("aria-current");
   }
@@ -1488,7 +1552,7 @@ function showTab(name) {
 }
 // Menüs ☰: beide zeigen nur ihren Namen, die aktive Gruppe ist orange umrandet
 function navSync(name) {
-  const grp = { rolls: "archiv", dev: "archiv", inv: "archiv", chem: "archiv", cams: "archiv", calc: "wissen", guide: "wissen", tb: "wissen", hb: "wissen" }[name];
+  const grp = { rolls: "archiv", dev: "archiv", print: "archiv", inv: "archiv", chem: "archiv", cams: "archiv", calc: "wissen", guide: "wissen", tb: "wissen", hb: "wissen" }[name];
   document.querySelectorAll(".nav-grp").forEach((g) => {
     const on = g.dataset.grp === grp; g.classList.toggle("on", on);
   });
@@ -1508,6 +1572,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest(".nav-grp")) n
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") navClose(); });
 $("#tab-rolls").onclick = () => showTab("rolls");
 $("#tab-dev").onclick = () => { showTab("dev"); window.dvRefresh?.(); };
+$("#tab-print").onclick = () => { showTab("print"); window.paRefresh?.(); };
 $("#tab-cams").onclick = () => showTab("cams");
 $("#tab-inv").onclick = () => showTab("inv");
 $("#tab-chem").onclick = () => { showTab("chem"); window.Chem?.load(); };
@@ -3841,9 +3906,10 @@ window.Chem = (() => {
     tickLast: [[1319, .1, "bell", .7, .8]],                                                // Countdown 1: heller Glockenton
     over: [[784, .18, "bell", 1.1, .9], [988, .18, "bell", 1.1, .9], [1175, .7, "bell", 1.4, 1],
            [784, .18, "bell", 1.1, .9], [988, .18, "bell", 1.1, .9], [1175, .1, "bell", 1.8, 1]],   // Glockenspiel zweimal: ausgießen
+    off: [[1175, .12, "bell", .6, 1], [784, .1, "bell", 1, 1]],                            // Belichtung: Lampe aus
     end: [[523, .15, "bell", 1, .8], [659, .15, "bell", 1, .8], [784, .15, "bell", 1, .8], [1047, .1, "bell", 2.2, 1]],   // Akkord: fertig
   };
-  const VIBRATE = { start: 60, pip: 25, agiOn: [200, 80, 300], agiOff: 120, warn: [80, 120, 80], tick: 40, tickLast: 120, over: [400, 150, 400, 150, 600], end: [200, 100, 200, 100, 500] };
+  const VIBRATE = { start: 60, pip: 25, agiOn: [200, 80, 300], agiOff: 120, warn: [80, 120, 80], tick: 40, tickLast: 120, off: [300], over: [400, 150, 400, 150, 600], end: [200, 100, 200, 100, 500] };
   let out = null;
   function note(freq, t, kind, ring, vol) {
     // Glocke: Grundton plus leise Obertöne, die schneller verklingen. Holz: kurzer Ton mit kleinem Tonhöhen-Fall.
@@ -3897,6 +3963,13 @@ window.Chem = (() => {
 
   /* --- Ablauf --- */
   let run = null, timer = null, last = {};
+  // Für die Abzüge: Belichtung (kind "expo") und Papierbäder (kind "bath") laufen im selben Vollbild-Timer
+  const runApi = window.DvRun = {
+    ends: {},
+    start(r) { unlockAudio(); run = r; persist(); openRun(); },
+    close: () => closeRun(),
+    setRed: (on) => setRed(on), isRed: () => red, playAll: (b) => playAll(b), signal: (n) => signal(n),
+  };
   const R = $("#dv-run");
   const elapsed = () => (run.phase === "run" ? run.acc + Math.max(0, Date.now() - run.t0) / 1000 : run.acc);
   const persist = () => { try { run ? localStorage.setItem(LS_RUN, JSON.stringify(run)) : localStorage.removeItem(LS_RUN); } catch {} };
@@ -3905,18 +3978,20 @@ window.Chem = (() => {
   function setRed(on) {
     red = on; localStorage.setItem(LS_RED, on ? "1" : "0");
     R.classList.toggle("red", on); $("#dv-redmode").checked = on;
+    if ($("#pa-redmode")) $("#pa-redmode").checked = on;
     $("#dv-redtoggle").textContent = on ? "Normal" : "Rotlicht";
   }
   $("#dv-redmode").onchange = (e) => setRed(e.target.checked);
   // Alle Signale nacheinander vorspielen (Lautstärke prüfen, bevor das Licht ausgeht)
-  $("#dv-sound").onclick = async () => {
+  async function playAll(b) {
     unlockAudio();
-    const b = $("#dv-sound"), list = [["pip", "Gleich kippen: 3"], ["pip", "2"], ["pip", "1"], ["agiOn", "Jetzt kippen"], ["agiOff", "Kippen aus"], ["warn", "Noch 10 Sekunden"],
-      ["tick", "5"], ["tick", "4"], ["tick", "3"], ["tick", "2"], ["tickLast", "1"], ["over", "Zeit um: ausgießen"], ["end", "Fertig"]];
+    const label0 = b.textContent, list = [["pip", "Gleich kippen: 3"], ["pip", "2"], ["pip", "1"], ["agiOn", "Jetzt kippen"], ["agiOff", "Kippen aus"], ["warn", "Noch 10 Sekunden"],
+      ["tick", "5"], ["tick", "4"], ["tick", "3"], ["tick", "2"], ["tickLast", "1"], ["over", "Zeit um: ausgießen"], ["off", "Belichtung: Lampe aus"], ["end", "Fertig"]];
     b.disabled = true;
     for (const [n, label] of list) { b.textContent = label; signal(n); await new Promise((r) => setTimeout(r, ["pip", "tick", "tickLast"].includes(n) ? 1000 : SIGNALS[n].reduce((a, x) => a + x[1] * 1000, 0) + SIGNALS[n].at(-1)[3] * 1000 + 300)); }
-    b.textContent = "Töne anhören"; b.disabled = false;
-  };
+    b.textContent = label0; b.disabled = false;
+  }
+  $("#dv-sound").onclick = () => playAll($("#dv-sound"));
   $("#dv-redtoggle").onclick = () => setRed(!red);
 
   $("#dv-start").onclick = () => {
@@ -3938,7 +4013,7 @@ window.Chem = (() => {
   function openRun() {
     setRed(red); R.classList.remove("hidden"); document.body.style.overflow = "hidden";
     if (meta) meta.content = "#000000";
-    last = {}; lockScreen(); clearInterval(timer); timer = setInterval(render, 200); render(true);
+    last = {}; lockScreen(); clearInterval(timer); timer = setInterval(render, run.kind === "expo" ? 40 : 200); render(true);
     $("#dv-tap").focus({ preventScroll: true });
   }
   function closeRun() {
@@ -3953,7 +4028,7 @@ window.Chem = (() => {
     run.done[run.i] = Math.min(elapsed(), st.sec);
     run.i++; run.acc = 0; run.t0 = 0;
     run.phase = run.i >= run.steps.length ? "end" : "ready";
-    if (run.phase === "end") { signal("end"); unlockScreen(); }
+    if (run.phase === "end") { if (run.kind !== "expo") signal("end"); unlockScreen(); }
     persist(); render(true);
   }
   $("#dv-tap").onclick = () => {
@@ -3975,7 +4050,7 @@ window.Chem = (() => {
     if (run.phase === "ready") { run.done[run.i] = null; run.i++; run.phase = run.i >= run.steps.length ? "end" : "ready"; persist(); render(true); return; }
     finishStep();
   };
-  $("#dv-abort").onclick = () => { if (confirm("Timer abbrechen? Der Durchgang wird nicht eingetragen.")) closeRun(); };
+  $("#dv-abort").onclick = () => { if (confirm(run?.kind === "expo" ? "Belichtung abbrechen?" : run?.kind === "bath" ? "Timer abbrechen? Es wird kein Blatt abgezogen." : "Timer abbrechen? Der Durchgang wird nicht eingetragen.")) closeRun(); };
   document.addEventListener("pointerdown", () => { if (run && run.phase !== "end") { unlockAudio(); lockScreen(); } }, true);   // nach Neuladen: erster Tipp schaltet den Ton wieder frei
   document.addEventListener("visibilitychange", () => { if (run && document.visibilityState === "visible") { lockScreen(); render(true); } });
 
@@ -3986,6 +4061,7 @@ window.Chem = (() => {
     $("#dv-ctrl").classList.toggle("hidden", end);
     $("#dv-list").innerHTML = run.steps.map((s, k) => `<li class="${k < run.i ? "done" : k === run.i && !end ? "cur" : ""}">${esc(s.name)}</li>`).join("");
     if (end) { if (force) renderEnd(); return; }
+    if (run.kind === "expo") return renderExpo(st);
     $("#dv-stepno").textContent = `Schritt ${run.i + 1} von ${run.steps.length}`;
     $("#dv-name").textContent = st.name;
     const next = run.steps[run.i + 1], e = elapsed(), left = st.sec - e, over = run.phase !== "ready" && left <= 0;
@@ -3999,7 +4075,8 @@ window.Chem = (() => {
       $("#dv-clock").textContent = D.formatMinSec(st.sec);
       ring(0, null);
       agiBox.textContent = st.agi ? "Kippen: " + D.agitationText(st.agi) : ""; agiBox.classList.remove("now");
-      $("#dv-cue").textContent = run.i === 0 ? "Tippen zum Starten" : `${st.name} einfüllen, dann tippen`;
+      $("#dv-cue").textContent = run.kind === "bath" ? `Abzug in den ${st.name === "Wässern" ? "Wässerung" : st.name}, dann tippen`
+        : run.i === 0 ? "Tippen zum Starten" : `${st.name} einfüllen, dann tippen`;
       last = { i: run.i };
       return;
     }
@@ -4007,7 +4084,8 @@ window.Chem = (() => {
       $("#dv-clock").textContent = "+" + D.formatMinSec(-left);
       ring(1, null);
       agiBox.textContent = ""; agiBox.classList.remove("now");
-      $("#dv-cue").textContent = next ? `Ausgießen, dann tippen: weiter mit ${next.name}` : "Fertig, tippen";
+      $("#dv-cue").textContent = run.kind === "bath" ? (next ? `Abtropfen lassen, dann tippen: weiter mit ${next.name}` : "Fertig, tippen")
+        : next ? `Ausgießen, dann tippen: weiter mit ${next.name}` : "Fertig, tippen";
       if (!last.over) { last.over = true; if (!force || left > -2) { signal("over"); R.classList.remove("flash"); void R.offsetWidth; R.classList.add("flash"); } }
       return;
     }
@@ -4018,7 +4096,8 @@ window.Chem = (() => {
     if (a.active) { agiBox.textContent = `Kippen · ${Math.ceil(a.left)}`; agiBox.classList.add("now"); }
     else { agiBox.textContent = a.next != null ? `Kippen in ${D.formatMinSec(a.next)}` : st.agi ? "Nicht mehr kippen" : ""; agiBox.classList.remove("now"); }
     const sLeft = Math.ceil(left - 1e-9), sAgi = a.next != null ? Math.ceil(a.next - 1e-9) : null;
-    $("#dv-cue").textContent = run.phase === "pause" ? "Pausiert" : left <= 10 ? "Gleich ausgießen" : next ? `Danach: ${next.name}` : "Letzter Schritt";
+    $("#dv-cue").textContent = run.phase === "pause" ? "Pausiert" : run.kind === "bath" ? (left <= 10 ? "Gleich herausnehmen" : "Schale bewegen" + (next ? ` · danach ${next.name}` : ""))
+      : left <= 10 ? "Gleich ausgießen" : next ? `Danach: ${next.name}` : "Letzter Schritt";
     // Signale nur bei echten Wechseln (nicht beim Neuladen der Seite)
     const key = a.active ? "a" + a.n : "w";
     if (last.i === run.i && run.phase === "run") {
@@ -4032,6 +4111,44 @@ window.Chem = (() => {
       } else if (sAgi != null && sAgi <= 3 && sAgi >= 1 && last.sa != null && sAgi !== last.sa && sLeft > 5) signal("pip");
     }
     last = { i: run.i, key, warn: left <= 10, over: false, s: run.phase === "run" ? sLeft : null, sa: run.phase === "run" ? sAgi : null };
+  }
+
+  // Belichtung (Teststreifen oder Abzug): Sekunden mit Zehnteln, jede volle Sekunde ein Tock, am Ende „Lampe aus“
+  function renderExpo(st) {
+    const n = run.steps.length, e = elapsed(), left = st.sec - e;
+    $("#dv-stepno").textContent = n > 1 ? `Belichtung ${run.i + 1} von ${n}` : "Belichtung";
+    $("#dv-name").textContent = st.name;
+    R.classList.toggle("ready", run.phase === "ready"); R.classList.toggle("over", false); R.classList.toggle("paused", run.phase === "pause");
+    $("#dv-marks").innerHTML = ""; $("#dv-marks").dataset.id = "";
+    $("#dv-pause").textContent = run.phase === "pause" ? "Weiter" : "Pause";
+    $("#dv-pause").disabled = run.phase === "ready";
+    $("#dv-skip").textContent = run.phase === "ready" ? "Auslassen" : "Beenden";
+    const agiBox = $("#dv-agi"); agiBox.classList.remove("now");
+    if (run.phase === "ready") {
+      $("#dv-clock").textContent = D.formatSec(st.sec);
+      ring(0, null);
+      agiBox.textContent = run.info.test && run.i > 0 ? `Streifen ${run.i} jetzt ${D.formatSec(run.info.totals[run.i - 1])} s` : "Sekunden";
+      $("#dv-cue").textContent = run.info.test && run.i > 0 ? `Streifen ${run.i} abdecken, Lampe an und tippen` : "Lampe an und tippen";
+      last = { i: run.i }; return;
+    }
+    if (left <= 0 && run.phase === "run") {
+      if (!last.done) {
+        last.done = true;
+        if (left > -1) { signal("off"); R.classList.remove("flash"); void R.offsetWidth; R.classList.add("flash"); }
+        finishStep();
+      }
+      return;
+    }
+    $("#dv-clock").textContent = D.formatSec(Math.ceil(Math.max(0, left) * 10 - 1e-6) / 10);
+    ring(e / st.sec, null);
+    agiBox.textContent = "Sekunden";
+    $("#dv-cue").textContent = run.phase === "pause" ? "Pausiert: Lampe aus, zum Weitermachen tippen" : "Lampe an";
+    const sec = Math.floor(e + 1e-6);
+    if (last.i === run.i && run.phase === "run" && last.sec != null && sec !== last.sec && sec >= 1 && left > .3) signal("tick");
+    // Ende genau treffen, nicht erst beim nächsten Takt
+    let sched = last.i === run.i && last.sched;
+    if (run.phase === "run" && left < .3 && !sched) { sched = true; setTimeout(() => run && render(), Math.max(0, left * 1000)); }
+    last = { i: run.i, sec: run.phase === "run" ? sec : null, sched: run.phase === "run" && sched };
   }
 
   // Ring: p = verstrichener Anteil (0 voll, 1 leer); ag = Restanteil des laufenden Kippens (innerer Ring)
@@ -4075,6 +4192,7 @@ window.Chem = (() => {
     return { map: out, text: names.join(", ") };
   }
   function renderEnd() {
+    if (run.kind && runApi.ends[run.kind]) return runApi.ends[run.kind](run, $("#dv-end"));
     const I = run.info, t = (k) => { const i = run.steps.findIndex((s) => s.key === k); return i >= 0 && run.done[i] > 0 ? D.formatMinSec(run.done[i]) : ""; };
     const r = rolls.find((x) => x.id === run.rollId), vol = I.ml > 0 ? I.ml : NaN;
     const rows = run.steps.map((s, k) => `${esc(s.name)} ${run.done[k] > 0 ? D.formatMinSec(run.done[k]) : "ausgelassen"}`).join(" · ");
@@ -4127,7 +4245,199 @@ window.Chem = (() => {
 
   /* --- Start --- */
   loadSetup(); setRed(red); renderSteps(); recalc();
-  try { const saved = JSON.parse(localStorage.getItem(LS_RUN) || "null"); if (saved?.steps?.length) { run = saved; openRun(); } } catch {}
+  setTimeout(() => { try { const saved = JSON.parse(localStorage.getItem(LS_RUN) || "null"); if (saved?.steps?.length && !run) { run = saved; openRun(); } } catch {} }, 0);
+})();
+/* ---------- Abzüge: Teststreifen, Belichtung, Papierbäder (Timer wie beim Entwickeln, Blatt aus dem Chemie-Vorrat) ---------- */
+(() => {
+  const D = window.DevTimer, T = window.DvRun, LS = "paSetup";
+  if (!T) return;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const num = (x, d = 1) => (+x).toLocaleString("de-DE", { maximumFractionDigits: d });
+  let paper = "rc", n = 6, steps = { rc: clone(D.PAPER_STEPS.rc), fb: clone(D.PAPER_STEPS.fb) }, chemSel = { dev: "", stop: "", fix: "" };
+  const CHEM = ["#pa-c-dev", "#pa-c-stop", "#pa-c-fix"];
+
+  function save() {
+    try { localStorage.setItem(LS, JSON.stringify({ paper, n, base: $("#pa-base").value, stop: $("#pa-stop").value, time: $("#pa-time").value, steps, chemSel })); } catch {}
+  }
+  function load() {
+    let o = null; try { o = JSON.parse(localStorage.getItem(LS) || "null"); } catch {}
+    if (!o) return;
+    paper = o.paper === "fb" ? "fb" : "rc"; n = Math.max(2, Math.min(12, +o.n || 6));
+    $("#pa-base").value = o.base || ""; $("#pa-time").value = o.time || "";
+    if (o.stop === "0.5") $("#pa-stop").value = "0.5";
+    for (const p of ["rc", "fb"]) if (Array.isArray(o.steps?.[p])) steps[p] = D.PAPER_STEPS[p].map((d) => {
+      const x = o.steps[p].find((y) => y.key === d.key);
+      return x ? { ...d, on: x.on !== false, sec: +x.sec > 0 ? +x.sec : d.sec } : { ...d };
+    });
+    if (o.chemSel && typeof o.chemSel === "object") for (const k of Object.keys(chemSel)) chemSel[k] = String(o.chemSel[k] || "");
+  }
+  // 0,33 → „⅓“, 1,5 → „1½“, 1,67 → „1⅔“
+  function stopsText(x) {
+    let w = Math.floor(x + 1e-6), f = Math.round((x - w) * 6);
+    if (f === 6) { w++; f = 0; }
+    const fr = { 2: "⅓", 3: "½", 4: "⅔" }[f];
+    return f && !fr ? num(x, 2) : (w || !fr ? String(w) : "") + (fr || "");
+  }
+  const strips = () => D.stripTimes(D.parseSec($("#pa-base").value), +$("#pa-stop").value, n);
+
+  /* --- Teststreifen --- */
+  function recalc() {
+    $("#pa-n").textContent = n;
+    document.querySelectorAll(".pa-seg button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.paper === paper)));
+    const list = strips(), t = D.parseSec($("#pa-time").value);
+    $("#pa-strips").innerHTML = list.map((x) => `<button type="button" data-t="${x.total}"${x.total === t ? ' class="on"' : ""} aria-label="${D.formatSec(x.total)} Sekunden für den Abzug übernehmen">${D.formatSec(x.total)}<small>${x.stops ? "+" + stopsText(x.stops) + " Bl." : "Grundzeit"}</small></button>`).join("");
+    $("#pa-strip-hint").textContent = !list.length ? "Trage die Grundzeit ein, z. B. 8 s."
+      : `Abdecken: ${list.map((x, i) => (i ? "+" : "") + D.formatSec(x.add)).join(" · ")} s — gesamt ${D.formatSec(list.at(-1).total)} s`;
+    renderSteps(); chemHint();
+  }
+  $("#pa-base").addEventListener("input", () => { recalc(); save(); });
+  $("#pa-stop").onchange = () => { recalc(); save(); };
+  $("#pa-time").addEventListener("input", () => { recalc(); save(); });
+  document.querySelector("#view-print .dv-count").onclick = (e) => {
+    const b = e.target.closest("[data-n]"); if (!b) return;
+    n = Math.max(2, Math.min(12, n + +b.dataset.n)); recalc(); save();
+  };
+  $("#pa-strips").onclick = (e) => {
+    const b = e.target.closest("[data-t]"); if (!b) return;
+    $("#pa-time").value = D.formatSec(+b.dataset.t); recalc(); save();
+  };
+  document.querySelector(".pa-seg").onclick = (e) => {
+    const b = e.target.closest("[data-paper]"); if (!b) return;
+    paper = b.dataset.paper; recalc(); save();
+  };
+  $("#pa-redmode").onchange = (e) => T.setRed(e.target.checked);
+  $("#pa-sound").onclick = () => T.playAll($("#pa-sound"));
+
+  /* --- Bäder (unter „Mehr Einstellungen“) --- */
+  function renderSteps() {
+    $("#pa-steps-for").textContent = paper === "fb" ? "· Baryt" : "· RC";
+    const focus = document.activeElement?.closest?.("#pa-steps") ? null : 1;   // beim Tippen nicht neu zeichnen
+    if (!focus) return;
+    $("#pa-steps").innerHTML = steps[paper].map((st, i) => `<div class="dv-step${st.on ? "" : " off"}" data-i="${i}">
+      <label class="dv-check"><input type="checkbox" data-f="on"${st.on ? " checked" : ""}> ${esc(st.name)}</label>
+      <input class="dv-t" data-f="sec" value="${D.formatMinSec(st.sec)}" inputmode="decimal" autocomplete="off" aria-label="Zeit für ${esc(st.name)} (min:sek)">
+    </div>`).join("");
+  }
+  $("#pa-steps").addEventListener("input", (e) => {
+    const row = e.target.closest(".dv-step"), f = e.target.dataset.f; if (!row || !f) return;
+    const st = steps[paper][+row.dataset.i];
+    if (f === "on") { st.on = e.target.checked; row.classList.toggle("off", !st.on); }
+    else { const v = D.parseMinSec(e.target.value); if (v > 0) st.sec = v; }
+    chemHint(); save();
+  });
+  $("#pa-steps-reset").onclick = () => { steps[paper] = clone(D.PAPER_STEPS[paper]); $("#pa-steps").innerHTML = ""; document.activeElement?.blur?.(); recalc(); save(); };
+
+  /* --- Papier-Chemie aus dem Vorrat --- */
+  function fillChem() {
+    const C = window.Chem; if (!C) return;
+    for (const sel of CHEM) {
+      const el = $(sel), k = el.dataset.k, items = C.active(el.dataset.art, "papier");
+      el.innerHTML = `<option value="">– nicht aus dem Vorrat –</option>` + items.map((ch) => `<option value="${ch.id}">${esc(C.label(ch))}</option>`).join("");
+      if (chemSel[k] !== "none" && !items.some((ch) => ch.id === chemSel[k])) chemSel[k] = items.length === 1 ? items[0].id : "";
+      el.value = chemSel[k] === "none" ? "" : chemSel[k];
+    }
+    chemHint();
+  }
+  for (const sel of CHEM) $(sel).onchange = (e) => { chemSel[e.target.dataset.k] = e.target.value || "none"; chemHint(); save(); };
+  // Gewählte Ansätze, deren Schritt eingeschaltet ist; mit Warnung, wenn leer oder abgelaufen
+  function chosen(onlyKeys) {
+    const C = window.Chem; if (!C) return [];
+    return Object.entries(chemSel).map(([k, id]) => ({ k, ch: C.list().find((x) => x.id === id) }))
+      .filter((x) => x.ch && (!onlyKeys || onlyKeys.includes(x.k)));
+  }
+  function warnings(list) {
+    const C = window.Chem, w = [];
+    for (const { ch } of list) {
+      const r = C.rest(ch);
+      if (C.expired(ch)) w.push(`${ch.name} ist abgelaufen.`);
+      if (r != null && r <= 0) w.push(`${ch.name} ist erschöpft. Neu ansetzen oder unter Chemie als aufgebraucht markieren.`);
+      else if (r != null && C.low(ch)) w.push(`${ch.name}: nur noch ${num(r)} Blatt.`);
+    }
+    return w;
+  }
+  function chemHint() {
+    const C = window.Chem, el = $("#pa-c-hint"); if (!C || !el) return;
+    const on = steps[paper].filter((s) => s.on).map((s) => s.key), list = chosen(on), w = warnings(list);
+    const any = CHEM.some((sel) => C.active($(sel).dataset.art, "papier").length);
+    el.classList.toggle("err", w.length > 0);
+    el.textContent = w.length ? w.join(" ") : list.length ? "Aus dem Vorrat: " + list.map(({ ch }) => C.label(ch)).join(" · ")
+      : any ? "Papier-Chemie aus dem Vorrat: unter „Mehr Einstellungen“ wählen." : "";
+  }
+
+  /* --- Starten --- */
+  function bathRun(sheets = 1) {
+    const list = steps[paper].filter((s) => s.on && s.sec > 0).map((s) => ({ key: s.key, name: s.name, sec: s.sec, agi: null }));
+    if (!list.length) return null;
+    const chem = Object.fromEntries(Object.entries(chemSel).filter(([k, id]) => id && id !== "none" && list.some((s) => s.key === k)));
+    return { kind: "bath", steps: list, done: [], i: 0, phase: "ready", t0: 0, acc: 0, info: { paper, chem, sheets } };
+  }
+  $("#pa-test").onclick = () => {
+    const list = strips();
+    if (!list.length) { $("#pa-strip-hint").textContent = "Die Grundzeit fehlt."; $("#pa-base").focus(); return; }
+    T.start({ kind: "expo", steps: list.map((x, i) => ({ key: "s" + i, name: i ? `+ ${D.formatSec(x.add)} s` : `${D.formatSec(x.total)} s, alles`, sec: x.add, agi: null })),
+      done: [], i: 0, phase: "ready", t0: 0, acc: 0, info: { test: true, paper, totals: list.map((x) => x.total) } });
+  };
+  $("#pa-expose").onclick = () => {
+    const t = D.parseSec($("#pa-time").value);
+    if (!(t > 0)) { $("#pa-c-hint").textContent = "Trage die Belichtungszeit ein oder tippe oben auf einen Streifen."; $("#pa-time").focus(); return; }
+    T.start({ kind: "expo", steps: [{ key: "x", name: `${D.formatSec(t)} s`, sec: t, agi: null }], done: [], i: 0, phase: "ready", t0: 0, acc: 0, info: { test: false, paper, time: t } });
+  };
+  $("#pa-bath").onclick = () => {
+    const r = bathRun();
+    if (!r) { $("#pa-c-hint").textContent = "Kein Bad ausgewählt (Mehr Einstellungen)."; return; }
+    T.start(r);
+  };
+
+  /* --- Endanzeigen im Vollbild-Timer --- */
+  T.ends.expo = (run, box) => {
+    const I = run.info, cut = run.done.some((d, i) => d != null && d < run.steps[i].sec - .05) || run.done.some((d) => d == null);
+    box.innerHTML = `<h2 class="dv-name">${I.test ? "Teststreifen belichtet" : "Belichtet"}</h2>
+      ${I.test ? `<p>Streifen: ${I.totals.map((t) => D.formatSec(t)).join(" · ")} s</p>` : `<p>${D.formatSec(I.time)} s</p>`}
+      ${cut ? `<p class="warn">Eine Belichtung wurde abgebrochen oder ausgelassen.</p>` : ""}
+      <div><button type="button" class="btn" id="pa-end-bath">Bäder starten</button>
+      <button type="button" class="btn ghost" id="pa-end-close">Schließen</button></div>`;
+    $("#pa-end-bath").onclick = () => { const r = bathRun(); if (r) T.start(r); else T.close(); };
+    $("#pa-end-close").onclick = () => T.close();
+  };
+  T.ends.bath = (run, box) => {
+    const C = window.Chem, I = run.info;
+    const ran = run.steps.filter((s, i) => run.done[i] > 0).map((s) => s.key);
+    const list = Object.entries(I.chem || {}).map(([k, id]) => ({ k, ch: C?.list().find((x) => x.id === id) })).filter((x) => x.ch && ran.includes(x.k));
+    let sheets = Math.max(1, +I.sheets || 1);
+    const draw = () => {
+      const w = list.length ? warnings(list) : [];
+      box.innerHTML = `<h2 class="dv-name">Fertig</h2>
+        <p>${run.steps.map((s, k) => `${esc(s.name)} ${run.done[k] > 0 ? D.formatMinSec(run.done[k]) : "ausgelassen"}`).join(" · ")}</p>
+        ${list.length ? `<div class="pa-sheets"><span>Abzüge</span><span class="dv-count"><button type="button" class="btn ghost" data-s="-1" aria-label="Ein Blatt weniger">−</button><output>${sheets}</output><button type="button" class="btn ghost" data-s="1" aria-label="Ein Blatt mehr">+</button></span></div>
+          <p>Aus dem Vorrat wird abgezogen: ${esc(list.map(({ ch }) => `${ch.name} −${sheets} Blatt`).join(", "))}</p>
+          ${w.length ? `<p class="warn">${esc(w.join(" "))}</p>` : ""}
+          <div><button type="button" class="btn" id="pa-book">${sheets} Blatt abziehen</button>
+          <button type="button" class="btn ghost" id="pa-end-close">Schließen ohne Abzug</button></div>`
+        : `<p>Kein Papier-Ansatz aus dem Vorrat gewählt, darum wird nichts abgezogen.</p>
+          <div><button type="button" class="btn" id="pa-end-close">Schließen</button></div>`}
+        <div class="msg" id="pa-end-msg" role="status"></div>`;
+      box.querySelector(".dv-count")?.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-s]"); if (!b) return;
+        sheets = Math.max(1, Math.min(50, sheets + +b.dataset.s)); run.info.sheets = sheets; draw();
+      });
+      $("#pa-end-close").onclick = () => { if (!list.length || confirm("Ohne Abzug schließen?")) T.close(); };
+      if ($("#pa-book")) $("#pa-book").onclick = async () => {
+        $("#pa-book").disabled = true;
+        const err = await C.book(Object.fromEntries(list.map(({ ch }) => [ch.id, sheets])), null);
+        if (err) { $("#pa-book").disabled = false; msg($("#pa-end-msg"), "Abziehen fehlgeschlagen: " + err, "err"); return; }
+        T.close(); fillChem();
+        const w = warnings(list), h = $("#pa-c-hint");
+        h.textContent = `${sheets} Blatt abgezogen.` + (w.length ? " " + w.join(" ") : ""); h.classList.toggle("err", w.length > 0);
+      };
+    };
+    draw();
+  };
+
+  /* --- Start --- */
+  load(); $("#pa-redmode").checked = T.isRed(); recalc();
+  window.paRefresh = () => { fillChem(); recalc(); };
+  const dvPrev = window.dvRefresh;   // nach dem Laden der Daten auch die Papier-Chemie auffrischen
+  window.dvRefresh = (...a) => { const r = dvPrev?.(...a); fillChem(); return r; };
 })();
 </script>
 </body>

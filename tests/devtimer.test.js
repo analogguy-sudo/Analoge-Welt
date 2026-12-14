@@ -111,3 +111,30 @@ test("Konzentrat für die Füllmenge", () => {
   assert.ok(isNaN(D.concentrateMl(300, "stock")));
   assert.ok(isNaN(D.concentrateMl(0, "1+50")));
 });
+
+test("Abzüge: Sekunden lesen und schreiben", () => {
+  assert.equal(D.parseSec("12,7"), 12.7);
+  assert.equal(D.parseSec("8 s"), 8);
+  assert.equal(D.parseSec("1:05"), 65);
+  assert.ok(isNaN(D.parseSec("")) && isNaN(D.parseSec("0")) && isNaN(D.parseSec("abc")));
+  assert.equal(D.formatSec(8), "8");
+  assert.equal(D.formatSec(12.7), "12,7");
+  assert.equal(D.formatSec(65.3), "1:05,3");
+  assert.equal(D.formatSec(120), "2:00");
+});
+
+test("Teststreifen in 1/3 und 1/2 Blende", () => {
+  const t3 = D.stripTimes(8, 1 / 3, 4);
+  assert.deepEqual(t3.map((x) => x.total), [8, 10.1, 12.7, 16]);
+  assert.deepEqual(t3.map((x) => x.add), [8, 2.1, 2.6, 3.3]);
+  const t2 = D.stripTimes(10, 1 / 2, 3);
+  assert.deepEqual(t2.map((x) => x.total), [10, 14.1, 20]);
+  assert.deepEqual(D.stripTimes(0, 1 / 3, 5), []);
+  assert.equal(D.stopTime(10, 1), 20);
+  assert.equal(D.stopTime(16, -1 / 3), 12.7);
+});
+
+test("Papierbäder RC und Baryt", () => {
+  assert.deepEqual(D.PAPER_STEPS.rc.map((s) => s.key), ["dev", "stop", "fix", "wash"]);
+  assert.equal(D.PAPER_STEPS.fb.find((s) => s.key === "wash").sec, 1800);
+});
