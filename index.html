@@ -191,6 +191,8 @@
   dialog h2 { font-size: 2rem; margin-bottom: .5rem; }
   .dlg-actions { display: flex; gap: .5rem; justify-content: space-between; margin-top: 1.25rem; flex-wrap: wrap; }
   .dlg-actions .right { display: flex; gap: .5rem; }
+  .dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
+  .dlg-head #dev-roll { flex: none; margin-top: .45rem; white-space: nowrap; }
 
   /* Galerie */
   .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .6rem; margin-top: .75rem; }
@@ -1129,7 +1131,7 @@
 
 <dialog id="dlg">
   <form id="roll-form">
-    <h2 id="dlg-title">Neuer Film</h2>
+    <div class="dlg-head"><h2 id="dlg-title">Neuer Film</h2><button type="button" class="btn hidden" id="dev-roll">Entwickeln ⏱</button></div>
 
     <fieldset>
       <legend>Film</legend>
@@ -1233,7 +1235,6 @@
     <div class="dlg-actions">
       <button type="button" class="btn danger hidden" id="del-roll">Film löschen</button>
       <div class="right">
-        <button type="button" class="btn ghost hidden" id="dev-roll">Entwickeln ⏱</button>
         <button type="button" class="btn ghost" id="close-dlg">Schließen</button>
         <button type="submit" class="btn">Speichern</button>
       </div>
@@ -3233,7 +3234,7 @@ $("#cams").onclick = async (e) => {
   // Note: [Frequenz, Abstand zur nächsten Note in s, Klang ("bell" | "wood"), Nachklang in s, Lautstärke]
   const SIGNALS = {
     start: [[880, .1, "wood", .12, .7]],                                                   // Holz-Tock: Schritt läuft
-    pip: [[660, .1, "wood", .1, .45]],                                                     // 3 … 1 vor dem Kippen: leises Tock
+    pip: [[1480, .09, "wood", .07, 1], [1480, .1, "wood", .07, .8]],                      // 3 … 1 vor dem Kippen: Klack-Klack (Holzblock)
     agiOn: [[659, .17, "bell", .9, .8], [988, .1, "bell", 1.2, .9]],                       // Ding-Dong aufwärts: jetzt kippen
     agiOff: [[784, .1, "bell", .8, .55]],                                                  // ein weicher Ton: Kippen aus
     warn: [[1047, .2, "bell", .7, .6], [1047, .1, "bell", .9, .6]],                        // zwei helle Töne: noch 10 s
@@ -3329,6 +3330,7 @@ $("#cams").onclick = async (e) => {
     unlockAudio();
     run = { steps: list, done: [], i: 0, phase: "ready", t0: 0, acc: 0, rollId,
       info: { dev: $("#dv-dev").value.trim(), dil: $("#dv-dil").value.trim(), stops: +$("#dv-push").value, temp: temp(),
+        base: D.parseMinSec($("#dv-base").value) || null, baseTemp,
         reels, ml: +$("#dv-ml").value || null, copy: rolls.find((r) => r.id === copyFrom)?.film || "" } };
     persist(); openRun();
   };
@@ -3482,12 +3484,13 @@ $("#cams").onclick = async (e) => {
       stop_time: t("stop"), fixer_time: t("fix"), fixer_agitation: fix?.agi ? D.agitationText(fix.agi) : null,
       wetting_time: t("wet"), reels: I.reels };
     for (const k of Object.keys(patch)) if (patch[k] == null || patch[k] === "") delete patch[k];
-    const line = `Timer (${new Date().toLocaleDateString("de-DE")}): ` + [I.stops ? D.signedStops(I.stops) : "",
-      t("dev") ? `Entwickler ${t("dev")} min bei ${num(I.temp, 1)} °C` : "", `${I.reels} Spule(n)` + (isFinite(vol) ? `, ${num(vol, 0)} ml je Bad` : ""),
-      I.copy ? `Rezept wie ${I.copy}` : ""].filter(Boolean).join(", ") + ".";
+    // Notiz nur mit dem, was kein eigenes Feld hat (Zeit, Temperatur, Spulen usw. stehen schon oben)
+    const extra = [t("dev") && I.base && (I.stops || I.temp !== I.baseTemp) ? `Grundzeit ${D.formatMinSec(I.base)} bei ${num(I.baseTemp ?? 20, 1)} °C` + (I.stops ? `, ${D.signedStops(I.stops)}` : "") : "",
+      isFinite(vol) ? `${num(vol, 0)} ml je Bad` : "", I.copy ? `Rezept wie ${I.copy}` : ""].filter(Boolean);
+    const line = extra.length ? `Timer: ${extra.join(", ")}.` : "";
     const id = run.rollId, r = rolls.find((x) => x.id === id);
     if (r) {
-      patch.notes = (r.notes ? r.notes.trimEnd() + "\n" : "") + line;
+      if (line) patch.notes = (r.notes ? r.notes.trimEnd() + "\n" : "") + line;
       $("#dv-log").disabled = true;
       const { error } = await db.from("rolls").update(patch).eq("id", id);
       if (error) { $("#dv-log").disabled = false; msg($("#dv-end-msg"), "Eintragen fehlgeschlagen: " + error.message, "err"); return; }
@@ -3495,7 +3498,7 @@ $("#cams").onclick = async (e) => {
       msg($("#roll-err"), "Ins Logbuch eingetragen. Randcode und Notizen kannst du hier ergänzen.", "ok");
     } else {
       closeRun(); showTab("rolls"); openRoll(null);
-      for (const [k, v] of Object.entries({ ...patch, notes: line })) { const el = form.elements[k]; if (el) el.value = v; }
+      for (const [k, v] of Object.entries({ ...patch, ...(line ? { notes: line } : {}) })) { const el = form.elements[k]; if (el) el.value = v; }
       autoGrow($("#f-notes"));
       msg($("#roll-err"), "Trage noch den Filmnamen ein und speichere.", "ok");
     }
