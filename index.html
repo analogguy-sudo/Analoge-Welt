@@ -207,6 +207,8 @@
   .ch-sub { font-size: .9rem; color: var(--muted); }
   .ch-sub b { color: var(--text); font-weight: 600; }
   .ch-sub .bad, .ch-sub b.bad { color: var(--safelight); }
+  .ch-prev { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .ch-prev input { max-width: 9rem; }
   .ch-act { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; align-items: center; }
   .ch-act .btn { margin: 0; }
   .dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
@@ -681,12 +683,16 @@
         <h3>Entwickeln</h3>
         <div class="grid">
           <div class="wide"><label for="dv-roll">Welcher Film wird entwickelt?</label><select id="dv-roll"></select></div>
+          <div class="wide" id="dv-c-devrow"><label for="dv-c-dev">Entwickler aus deinem Vorrat</label><select id="dv-c-dev" data-k="dev" data-art="entwickler"></select></div>
+          <div id="dv-devname"><label for="dv-dev">Entwickler</label><input id="dv-dev" placeholder="z. B. Rodinal" autocomplete="off"></div>
+          <div><label for="dv-dil">Verdünnung</label><input id="dv-dil" placeholder="1+50" autocomplete="off"></div>
           <div><label for="dv-base">Grundzeit bei 20 °C (min:sek)</label><input id="dv-base" placeholder="11:00" inputmode="decimal" autocomplete="off"></div>
           <div><label for="dv-reels">Filme in der Dose</label>
             <div class="dv-count"><button type="button" class="btn ghost" data-r="-1" aria-label="Ein Film weniger">−</button><output id="dv-reels">1</output><button type="button" class="btn ghost" data-r="1" aria-label="Ein Film mehr">+</button></div></div>
         </div>
         <p class="calc-out" id="dv-out" aria-live="polite"></p>
         <p class="hint" id="dv-sum"></p>
+        <p class="hint" id="dv-c-hint"></p>
         <div class="dv-go">
           <label class="dv-check"><input type="checkbox" id="dv-redmode"> Dunkelkammer-Modus (rot auf schwarz)</label>
           <button type="button" class="btn" id="dv-start">Timer starten</button>
@@ -699,8 +705,6 @@
         <h3>Rezept</h3>
         <div class="grid">
           <div class="wide"><label for="dv-copy">Rezept von einem früheren Film übernehmen</label><select id="dv-copy"></select><div class="hint" id="dv-copy-hint"></div></div>
-          <div><label for="dv-dev">Entwickler</label><input id="dv-dev" placeholder="z. B. Rodinal" autocomplete="off"></div>
-          <div><label for="dv-dil">Verdünnung</label><input id="dv-dil" placeholder="1+50" autocomplete="off"></div>
           <div><label for="dv-push">Push/Pull</label><select id="dv-push"></select></div>
           <div><label for="dv-temp">Badtemperatur (°C)</label><input id="dv-temp" type="number" step="0.5" min="10" max="30" value="20" inputmode="decimal"></div>
           <div><label for="dv-ml">Füllmenge der Dose (ml)</label><input id="dv-ml" type="number" min="50" step="10" value="300" inputmode="numeric"></div>
@@ -713,15 +717,13 @@
         <div id="dv-steps"></div>
       </section>
       <section class="calc-box">
-        <h3>Chemie aus dem Vorrat</h3>
-        <p class="hint">Wähle die Ansätze, die du benutzt. Nach dem Eintragen ins Logbuch wird je Film in der Dose ein Film abgezogen (1 Kleinbild = 1 Rollfilm 120).</p>
+        <h3>Stoppbad, Fixierer, Netzmittel aus dem Vorrat</h3>
+        <p class="hint">Hast du von einer Sorte nur einen Ansatz, ist er schon gewählt. Den Entwickler wählst du oben. Nach dem Eintragen ins Logbuch wird je Film in der Dose ein Film abgezogen (1 Kleinbild = 1 Rollfilm 120).</p>
         <div class="grid">
-          <div><label for="dv-c-dev">Entwickler</label><select id="dv-c-dev" data-k="dev" data-art="entwickler"></select></div>
           <div><label for="dv-c-stop">Stoppbad</label><select id="dv-c-stop" data-k="stop" data-art="stopp"></select></div>
           <div><label for="dv-c-fix">Fixierer</label><select id="dv-c-fix" data-k="fix" data-art="fixierer"></select></div>
           <div><label for="dv-c-wet">Netzmittel</label><select id="dv-c-wet" data-k="wet" data-art="netzmittel"></select></div>
         </div>
-        <p class="hint" id="dv-c-hint"></p>
       </section>
       <section class="calc-box">
         <h3>Eigene Rezepte</h3>
@@ -782,6 +784,10 @@
           <div><label for="ch-on">Angesetzt am</label><input id="ch-on" type="date"></div>
           <div><label for="ch-exp">Haltbar bis</label><input id="ch-exp" type="date"></div>
           <div class="wide"><label class="dv-check"><input type="checkbox" id="ch-einmal"> Einmalentwickler aus der Konzentrat-Flasche (z. B. Rodinal, HC-110): Bei jedem Durchgang wird das verbrauchte Konzentrat abgezogen</label></div>
+          <div class="wide"><label for="ch-prev" id="ch-prev-lbl">Schon verbraucht (Filme)</label>
+            <div class="ch-prev"><input id="ch-prev" type="number" min="0" step="any" inputmode="decimal" placeholder="0">
+            <button type="button" class="btn ghost small" id="ch-fromlog">Aus dem Logbuch übernehmen</button></div>
+            <div class="hint" id="ch-prev-hint"></div></div>
           <div class="wide"><label for="ch-notes">Notizen</label><input id="ch-notes" maxlength="2000" placeholder="Flasche, Hersteller, Besonderheiten …"></div>
         </div>
         <p class="hint" id="ch-kap-hint"></p>
@@ -1227,9 +1233,19 @@
         <div><label for="f-shot">Aufnahmedatum</label><input id="f-shot" name="shot_on" type="date"></div>
         <div><label for="f-status">Status</label>
           <select id="f-status" name="status"><option selected>geladen</option><option>belichtet</option><option>entwickelt</option><option>gescannt</option></select></div>
+        <div><label for="f-devby">Entwicklung</label>
+          <select id="f-devby" name="dev_by"><option value="">noch offen</option><option value="selbst">selbst entwickeln</option><option value="labor">im Labor</option></select></div>
       </div>
     </fieldset>
 
+    <fieldset class="labbox hidden" id="labbox">
+      <legend>Labor</legend>
+      <div class="grid">
+        <div><label for="f-lab">Labor</label><input id="f-lab" name="lab_name" maxlength="120" placeholder="z. B. Fotoimpex" autocomplete="off" list="lab-names"><datalist id="lab-names"></datalist></div>
+        <div><label for="f-labback">Zurück vom Labor am</label><input id="f-labback" type="date"></div>
+      </div>
+      <p class="hint">Laborfilme laufen nicht durch den Timer, und es wird keine Chemie aus deinem Vorrat abgezogen. Setze den Status auf „entwickelt“, wenn der Film zurück ist.</p>
+    </fieldset>
     <div class="dev-later" id="dev-later">
       <p class="hint" id="dev-later-txt"></p>
       <button type="button" class="btn ghost small" id="dev-manual">Entwicklung von Hand eintragen</button>
@@ -2556,7 +2572,7 @@ function renderRolls() {
   const list = rolls.filter((r) => {
     if (st && r.status !== st) return false;
     if (!q) return true;
-    return [r.film, r.developer, r.notes, r.format, camName(r.camera_id)].join(" ").toLowerCase().includes(q);
+    return [r.film, r.developer, r.notes, r.format, camName(r.camera_id), r.dev_by === "labor" ? "labor " + (r.lab_name || "") : ""].join(" ").toLowerCase().includes(q);
   });
   const box = $("#rolls");
   if (!list.length) {
@@ -2565,7 +2581,8 @@ function renderRolls() {
     return;
   }
   const card = (r) => {
-    const dev = [r.developer, r.dilution, r.time_min && r.time_min + " min", r.temp_c != null && r.temp_c + " °C"].filter(Boolean).join(", ");
+    const dev = r.dev_by === "labor" ? "Labor" + (r.lab_name ? ": " + r.lab_name : "") + (r.developed_on ? ", zurück " + fmtDate(r.developed_on) : "")
+      : [r.developer, r.dilution, r.time_min && r.time_min + " min", r.temp_c != null && r.temp_c + " °C"].filter(Boolean).join(", ");
     const isoText = r.iso ? "ISO " + r.iso + (r.ei && r.ei !== r.iso ? " → EI " + r.ei : (!r.ei && r.push_pull ? " (" + r.push_pull + ")" : "")) : "";
     const meta = [isoText, r.format, camName(r.camera_id), fmtDate(r.shot_on)].filter(Boolean).join(", ");
     const kind = (filmIsColor(r) ? " color" : "") + (/^(120|220)\b|mittelformat|6\s*[x×]\s*\d/i.test(r.format || "") ? " mf" : "");
@@ -2624,6 +2641,7 @@ function openRoll(id) {
   msg($("#roll-err"), "", "err");
   $("#del-roll").classList.toggle("hidden", !r);
   $("#dev-roll").classList.toggle("hidden", !r || !["geladen", "belichtet"].includes(r.status));
+  $("#f-labback").value = r?.dev_by === "labor" ? r.developed_on || "" : "";
   devManual = false; devBoxSync();
   $("#photos-hint").classList.toggle("hidden", !!r);
   $("#photos-ui").classList.toggle("hidden", !r);
@@ -2648,6 +2666,16 @@ function openRoll(id) {
 /* Entwicklungsblöcke nur zeigen, wenn der Film entwickelt ist (vorher trägt sie der Timer ein) */
 let devManual = false;
 function devBoxSync() {
+  const lab = $("#f-devby").value === "labor";
+  $("#labbox").classList.toggle("hidden", !lab);
+  const r0 = editingId && rolls.find((x) => x.id === editingId);
+  $("#dev-roll").classList.toggle("hidden", lab || !r0 || !["geladen", "belichtet"].includes(r0.status));
+  if (lab) {
+    document.querySelectorAll("#roll-form .devbox").forEach((f) => f.classList.add("hidden"));
+    $("#dev-later").classList.add("hidden");
+    $("#lab-names").innerHTML = [...new Set(rolls.map((x) => x.lab_name).filter(Boolean))].map((n) => `<option value="${esc(n)}">`).join("");
+    return;
+  }
   const done = ["entwickelt", "gescannt"].includes($("#f-status").value), show = done || devManual;
   document.querySelectorAll("#roll-form .devbox").forEach((f) => f.classList.toggle("hidden", !show));
   $("#dev-later").classList.toggle("hidden", show);
@@ -2659,6 +2687,9 @@ function devBoxSync() {
        : "Entwickler, Stoppbad, Fixierer und Netzmittel trägt später der Timer ein (Mein Archiv → Entwickeln).");
 }
 $("#f-status").addEventListener("change", devBoxSync);
+$("#f-devby").addEventListener("change", devBoxSync);
+// Gibt es die Labor-Spalten schon (sql/labor_spalten.sql)? Ohne sie werden dev_by und lab_name nicht mitgeschickt
+const labCols = () => !rolls.length || rolls.some((r) => "dev_by" in r);
 $("#dev-manual").onclick = () => { devManual = true; devBoxSync(); $("#f-devon").focus(); };
 
 /* Entwickler-Vorschlag: niemals automatisch speichern oder auswählen. */
@@ -2697,6 +2728,12 @@ form.onsubmit = async (e) => {
   row.temp_c = row.temp_c ? parseFloat(row.temp_c) : null;
   row.ei = row.ei ? parseInt(row.ei, 10) : null;
   row.reels = row.reels ? parseInt(row.reels, 10) : null;
+  if (row.dev_by === "labor") row.developed_on = $("#f-labback").value || null;
+  else row.lab_name = null;
+  if (!labCols()) {
+    if (row.dev_by === "labor") { $("#roll-err").textContent = "Für Laborfilme bitte zuerst sql/labor_spalten.sql in Supabase ausführen."; return; }
+    delete row.dev_by; delete row.lab_name;
+  }
   if (row.ei && row.iso) row.push_pull = $("#f-age-correction").checked && row.ei !== row.iso
     ? `Alterskorrektur (EI ${row.ei}, Nenn-ISO ${row.iso}); Entwicklung separat festlegen`
     : pushPullLabel(row.iso, row.ei);   // sonst bleibt ein älterer Eintrag unberührt
@@ -3170,7 +3207,7 @@ window.Chem = (() => {
   const ART = { entwickler: "Entwickler", stopp: "Stoppbad", fixierer: "Fixierer", netzmittel: "Netzmittel", sonstige: "Sonstiges" };
   const num = (x, d = 1) => (+x).toLocaleString("de-DE", { maximumFractionDigits: d });
   const today = () => new Date().toLocaleDateString("sv-SE");
-  let list = [], used = {}, uses = {}, runMl = {}, ready = false, editId = null;
+  let list = [], used = {}, uses = {}, runMl = {}, booked = {}, ready = false, editId = null, fromLog = null;
 
   async function load() {
     if (!user) return;
@@ -3185,7 +3222,9 @@ window.Chem = (() => {
     }
     ready = true; list = c.data || []; used = {}; uses = {}; runMl = {};
     const byId = Object.fromEntries(list.map((ch) => [ch.id, ch]));
+    booked = {};
     for (const x of v.data || []) {
+      if (x.roll_id) (booked[x.chemie_id] ||= new Set()).add(x.roll_id);
       used[x.chemie_id] = (used[x.chemie_id] || 0) + +x.menge;
       // Konzentrat-Flasche: als Durchgang zählt nur ein Abzug in üblicher Größe (≤ 15 % der Flasche);
       // größere Abzüge von Hand (verschüttet, umgefüllt) senken den Rest, verfälschen aber nicht den Schnitt
@@ -3278,9 +3317,49 @@ window.Chem = (() => {
     $("#ch-vol").placeholder = on ? "500" : "1000";
   }
   $("#ch-einmal").onchange = einmalSync;
+  // „Schon verbraucht“: Bäder in Filmen/Blatt, Flaschen als „jetzt noch drin“ in ml
+  function prevSync() {
+    const on = $("#ch-einmal").checked, papier = $("#ch-fuer").value === "papier";
+    $("#ch-prev-lbl").textContent = on ? "Jetzt noch in der Flasche (ml)" : (editId ? "Zusätzlich nachtragen" : "Schon verbraucht") + (papier ? " (Blatt)" : " (Filme)");
+    $("#ch-prev").placeholder = on ? ($("#ch-vol").value || "500") : "0";
+    $("#ch-fromlog").classList.toggle("hidden", papier);
+    fromLog = null; $("#ch-prev-hint").textContent = "";
+  }
+  ["#ch-einmal", "#ch-fuer"].forEach((s) => $(s).addEventListener("change", prevSync));
+  $("#ch-prev").addEventListener("input", () => { if (fromLog && +$("#ch-prev").value !== fromLog.value) { fromLog = null; $("#ch-prev-hint").textContent = "Eigene Zahl: wird als ein Abzug gebucht."; } });
+  const LOG_FIELD = { entwickler: "developer", stopp: "stop_bath", fixierer: "fixer", netzmittel: "wetting_agent" };
+  const norm = (t) => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
+  $("#ch-fromlog").onclick = () => {
+    const art = $("#ch-art").value, field = LOG_FIELD[art], name = norm($("#ch-name").value), since = $("#ch-on").value;
+    if (!field) { $("#ch-prev-hint").textContent = "Für „Sonstiges“ steht nichts im Logbuch."; return; }
+    if (!name) { $("#ch-prev-hint").textContent = "Trage zuerst den Namen ein."; return; }
+    const done = booked[editId] || new Set();
+    const hits = rolls.filter((r) => ["entwickelt", "gescannt"].includes(r.status) && r.dev_by !== "labor" && !done.has(r.id) &&
+      (() => { const v = norm(r[field]); return v && (name.includes(v) || v.includes(name)); })() &&
+      (!since || (r.developed_on && r.developed_on >= since)))
+      .sort((a, b) => String(a.developed_on).localeCompare(String(b.developed_on)));
+    const where = `mit „${$("#ch-name").value.trim()}“${since ? " seit " + fmtDate(since) : ""}`;
+    if (!hits.length) { fromLog = null; $("#ch-prev-hint").textContent = `Im Logbuch keine Filme ${where} gefunden, die noch nicht abgezogen sind.`; return; }
+    const list = hits.map((r) => `${r.film}${r.developed_on ? " (" + fmtDate(r.developed_on) + ")" : ""}`).join(", ");
+    if ($("#ch-einmal").checked) {
+      // Konzentrat je Film: Füllmenge aus dem Timer (Standard 300 ml) in der Verdünnung des Films, geteilt durch die Filme in der Dose
+      let fill = 300; try { fill = +JSON.parse(localStorage.getItem("devSetup") || "{}").ml || 300; } catch {}
+      const per = hits.map((r) => ({ roll_id: r.id, menge: Math.round((D.concentrateMl(fill, r.dilution || $("#ch-dil").value) / (r.reels || 1)) * 10) / 10 }))
+        .filter((x) => x.menge > 0);
+      const sum = per.reduce((a, x) => a + x.menge, 0), base = editId ? rest(list_(editId)) ?? +$("#ch-vol").value : +$("#ch-vol").value;
+      if (!(base > 0)) { $("#ch-prev-hint").textContent = "Trage zuerst den Inhalt der Flasche ein."; return; }
+      const value = Math.max(0, Math.round((base - sum) * 10) / 10);
+      fromLog = { rows: per, value }; $("#ch-prev").value = value;
+      $("#ch-prev-hint").textContent = `${hits.length} ${hits.length === 1 ? "Film" : "Filme"} ${where}: ${list}. Zusammen etwa ${num(sum)} ml Konzentrat (bei ${fill} ml Füllmenge).`;
+    } else {
+      fromLog = { rows: hits.map((r) => ({ roll_id: r.id, menge: 1 })), value: hits.length }; $("#ch-prev").value = hits.length;
+      $("#ch-prev-hint").textContent = `${hits.length} ${hits.length === 1 ? "Film" : "Filme"} ${where}: ${list}.`;
+    }
+  };
+  const list_ = (id) => list.find((x) => x.id === id);
   function resetForm() {
     editId = null; $("#ch-form").reset(); $("#ch-on").value = today(); fillUnits();
-    einmalSync(); $("#ch-save").textContent = "Ansatz speichern"; $("#ch-cancel").classList.add("hidden");
+    einmalSync(); prevSync(); $("#ch-save").textContent = "Ansatz speichern"; $("#ch-cancel").classList.add("hidden");
     $("#ch-sum").textContent = "Ansatz hinzufügen";
   }
   $("#ch-cancel").onclick = () => { resetForm(); $("#ch-details").open = false; };
@@ -3293,9 +3372,24 @@ window.Chem = (() => {
       volumen_ml: $("#ch-vol").value ? Math.round(+$("#ch-vol").value) : null, kapazitaet: einmal || !(kap > 0) ? null : kap, einheit, einmal,
       angesetzt_am: $("#ch-on").value || null, haltbar_bis: $("#ch-exp").value || null, notes: $("#ch-notes").value.trim() || null };
     if (!row.name) return;
-    const res = editId ? await db.from("dev_chemie").update(row).eq("id", editId) : await db.from("dev_chemie").insert(row);
+    const old = editId ? list_(editId) : null;
+    const res = editId ? await db.from("dev_chemie").update(row).eq("id", editId) : await db.from("dev_chemie").insert(row).select();
     if (res.error) { msg($("#ch-msg"), "Speichern fehlgeschlagen: " + res.error.message, "err"); return; }
-    msg($("#ch-msg"), editId ? "Ansatz geändert." : `„${row.name}“ angelegt.`, "ok");
+    const id = editId || (Array.isArray(res.data) ? res.data[0] : res.data)?.id;
+    // Schon Verbrauchtes nachtragen: aus dem Logbuch je Film, sonst als ein Abzug
+    const pv = $("#ch-prev").value === "" ? null : +$("#ch-prev").value;
+    let rowsV = [];
+    if (fromLog && pv === fromLog.value) rowsV = fromLog.rows;
+    else if (pv != null && einmal) {
+      const base = old ? (D.chemRest({ ...old, ...row }, used[editId]) ?? row.volumen_ml) : row.volumen_ml;
+      if (base > pv) rowsV = [{ menge: Math.round((base - pv) * 10) / 10 }];
+    } else if (pv > 0) rowsV = [{ menge: pv }];
+    let extra = "";
+    if (id && rowsV.length) {
+      const v = await db.from("dev_verbrauch").insert(rowsV.map((x) => ({ chemie_id: id, ...x })));
+      extra = v.error ? " Nachtragen fehlgeschlagen: " + v.error.message : einmal ? ` Abgezogen: ${num(rowsV.reduce((a, x) => a + x.menge, 0))} ml.` : ` Nachgetragen: ${num(rowsV.reduce((a, x) => a + x.menge, 0))}.`;
+    }
+    msg($("#ch-msg"), (editId ? "Ansatz geändert." : `„${row.name}“ angelegt.`) + extra, extra.includes("fehlgeschlagen") ? "err" : "ok");
     resetForm(); $("#ch-details").open = false; load();
   };
   $("#ch-list").onclick = async (e) => {
@@ -3324,7 +3418,7 @@ window.Chem = (() => {
       editId = id; $("#ch-details").open = true;
       $("#ch-name").value = ch.name; $("#ch-art").value = ch.art; $("#ch-fuer").value = ch.fuer; fillUnits(ch.einheit);
       $("#ch-dil").value = ch.dilution || ""; $("#ch-vol").value = ch.volumen_ml || ""; $("#ch-kap").value = ch.kapazitaet ?? "";
-      $("#ch-einmal").checked = !!ch.einmal; einmalSync();
+      $("#ch-einmal").checked = !!ch.einmal; einmalSync(); prevSync(); $("#ch-prev").value = "";
       $("#ch-on").value = ch.angesetzt_am || ""; $("#ch-exp").value = ch.haltbar_bis || ""; $("#ch-notes").value = ch.notes || "";
       $("#ch-save").textContent = "Änderung speichern"; $("#ch-cancel").classList.remove("hidden"); $("#ch-sum").textContent = "Ansatz bearbeiten";
       $("#ch-details").scrollIntoView({ block: "start" }); kapHint(); return;
@@ -3442,12 +3536,20 @@ window.Chem = (() => {
     const C = window.Chem; if (!C) return;
     for (const sel of CHEM_SELECTS) {
       const el = $(sel), k = el.dataset.k, items = C.active(el.dataset.art, "film");
-      el.innerHTML = `<option value="">– nicht aus dem Vorrat –</option>` + items.map((ch) => `<option value="${ch.id}">${esc(C.label(ch))}</option>`).join("");
-      if (!items.some((ch) => ch.id === chemSel[k])) chemSel[k] = "";
-      el.value = chemSel[k];
+      el.innerHTML = `<option value="">${k === "dev" ? "– anderer Entwickler (nicht im Vorrat) –" : "– nicht aus dem Vorrat –"}</option>` +
+        items.map((ch) => `<option value="${ch.id}">${esc(C.label(ch))}</option>`).join("");
+      if (chemSel[k] !== "none" && !items.some((ch) => ch.id === chemSel[k])) {
+        chemSel[k] = items.length === 1 ? items[0].id : "";   // nur ein Ansatz dieser Sorte: gleich wählen
+        if (k === "dev" && chemSel[k]) devFromChem(items[0]);
+      }
+      el.value = chemSel[k] === "none" ? "" : chemSel[k];
+      if (k === "dev") $("#dv-c-devrow").classList.toggle("hidden", !items.length);
     }
-    chemHint();
+    devNameSync(); chemHint();
   }
+  function devFromChem(ch) { $("#dv-dev").value = ch.name; if (ch.dilution) $("#dv-dil").value = ch.dilution; }
+  // Entwickler-Name nur eintippen, wenn er nicht aus dem Vorrat kommt
+  function devNameSync() { $("#dv-devname").classList.toggle("hidden", !!chemSel.dev && chemSel.dev !== "none"); }
   function chemHint() {
     const C = window.Chem; if (!C) return;
     const warn = [];
@@ -3468,10 +3570,11 @@ window.Chem = (() => {
     $("#dv-c-hint").classList.toggle("err", warn.length > 0);
   }
   CHEM_SELECTS.forEach((sel) => $(sel).addEventListener("change", (e) => {
-    const k = e.target.dataset.k; chemSel[k] = e.target.value;
+    const k = e.target.dataset.k; chemSel[k] = e.target.value || "none";
     const ch = window.Chem?.list().find((x) => x.id === chemSel[k]);
-    if (k === "dev" && ch) { $("#dv-dev").value = ch.name; if (ch.dilution) $("#dv-dil").value = ch.dilution; }
-    recalc(); saveSetup();
+    if (k === "dev" && ch) devFromChem(ch);
+    if (k === "dev" && !ch) { $("#dv-dev").value = ""; $("#dv-dev").focus(); }
+    devNameSync(); recalc(); saveSetup();
   }));
 
   /* --- Eigene Rezepte (Tabelle dev_presets), JSON-Export und -Import --- */
@@ -3587,7 +3690,7 @@ window.Chem = (() => {
     if (!copyFrom) $("#dv-copy-hint").textContent = !done.length ? "Noch keine entwickelten Filme mit Entwickler und Zeit im Archiv." : done.some(same) ? "★ = gleicher Film schon einmal entwickelt" : "";
   }
   window.dvRefresh = () => {
-    const open = rolls.filter((r) => r.status === "belichtet" || r.status === "geladen")
+    const open = rolls.filter((r) => (r.status === "belichtet" || r.status === "geladen") && r.dev_by !== "labor")
       .sort((a, b) => (a.status === "belichtet" ? 0 : 1) - (b.status === "belichtet" ? 0 : 1));
     $("#dv-roll").innerHTML = `<option value="">– kein Film aus dem Archiv –</option>` +
       open.map((r) => `<option value="${r.id}">${esc(rollLabel(r))}${r.status === "geladen" ? " (noch geladen)" : ""}</option>`).join("");
@@ -3758,7 +3861,7 @@ window.Chem = (() => {
       info: { dev: $("#dv-dev").value.trim(), dil: $("#dv-dil").value.trim(), stops: +$("#dv-push").value, temp: temp(),
         base: D.parseMinSec($("#dv-base").value) || null, baseTemp,
         reels, ml: +$("#dv-ml").value || null, copy: rolls.find((r) => r.id === copyFrom)?.film || "",
-        chem: Object.fromEntries(Object.entries(chemSel).filter(([k, id]) => id && list.some((s) => s.key === k))) } };
+        chem: Object.fromEntries(Object.entries(chemSel).filter(([k, id]) => id && id !== "none" && list.some((s) => s.key === k))) } };
     persist(); openRun();
   };
 
@@ -3924,7 +4027,7 @@ window.Chem = (() => {
     const patch = { status: "entwickelt", developed_on: today(), developer: I.dev || null, dilution: I.dil || null,
       temp_c: t("dev") ? I.temp : null, time_min: t("dev"), agitation: dev?.agi ? D.agitationText(dev.agi) : null,
       stop_time: t("stop"), fixer_time: t("fix"), fixer_agitation: fix?.agi ? D.agitationText(fix.agi) : null,
-      wetting_time: t("wet"), reels: I.reels };
+      wetting_time: t("wet"), reels: I.reels, ...(labCols() ? { dev_by: "selbst" } : {}) };
     for (const k of Object.keys(patch)) if (patch[k] == null || patch[k] === "") delete patch[k];
     // Notiz nur mit dem, was kein eigenes Feld hat (Zeit, Temperatur, Spulen usw. stehen schon oben)
     const extra = [t("dev") && I.base && (I.stops || I.temp !== I.baseTemp) ? `Grundzeit ${D.formatMinSec(I.base)} bei ${num(I.baseTemp ?? 20, 1)} °C` + (I.stops ? `, ${D.signedStops(I.stops)}` : "") : "",
