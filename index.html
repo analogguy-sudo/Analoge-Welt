@@ -524,6 +524,49 @@
   @media (prefers-reduced-motion: no-preference) {
     .card, .btn { transition: border-color .15s, filter .15s; }
   }
+  /* Entwickeln: Timer */
+  .dv-count { display: flex; align-items: center; gap: .5rem; }
+  .dv-count .btn { width: 2.75rem; height: 2.75rem; padding: 0; font-size: 1.3rem; margin: 0; }
+  .dv-count output { min-width: 2ch; text-align: center; font-family: var(--serif); font-size: 1.6rem; }
+  .dv-step { display: grid; grid-template-columns: 1fr auto; gap: .4rem .8rem; align-items: end; padding: .6rem 0; border-top: 1px solid var(--line); }
+  .dv-step:first-child { border-top: 0; }
+  .dv-step > label.dv-check { margin: 0; font-family: var(--serif); font-size: 1.25rem; color: var(--text); align-self: center; }
+  .dv-step .dv-t { width: 6.5rem; }
+  .dv-step .dv-agi { grid-column: 1 / -1; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
+  .dv-step .dv-agi input { width: 4.2rem; padding: .3rem .4rem; }
+  .dv-step.off > :not(label) { opacity: .4; }
+  .dv-step .dv-calc { padding: .45rem 0; font-family: var(--serif); font-size: 1.3rem; color: var(--amber); text-align: right; }
+  .dv-check { display: flex; gap: .5rem; align-items: center; cursor: pointer; }
+  .dv-check input { width: auto; margin: 0; }
+  .dv-go { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin: 1rem 0 .5rem; }
+  .dv-go .btn { font-size: 1.1rem; padding: .75rem 1.5rem; }
+
+  .dv-run { position: fixed; inset: 0; z-index: 100; background: #000; color: var(--text); display: flex; flex-direction: column;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom)); overflow-y: auto; --dv: var(--amber); }
+  .dv-run.red { color: #b3170f; --dv: #c41a10; }
+  .dv-run.red .dv-mini, .dv-run.red .dv-ctrl button { color: #b3170f; border-color: #4a0904; }
+  .dv-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .95rem; opacity: .85; }
+  .dv-mini, .dv-ctrl button { background: transparent; color: var(--text); border: 1px solid #3a2c22; border-radius: 4px; padding: .5rem .8rem; cursor: pointer; min-height: 2.75rem; }
+  .dv-tap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    background: transparent; color: inherit; border: 0; cursor: pointer; padding: 1rem 0; min-height: 50vh; -webkit-tap-highlight-color: transparent; }
+  .dv-name { font-family: var(--serif); font-size: clamp(2rem, 8vw, 3.2rem); line-height: 1.1; }
+  .dv-clock { font: 600 clamp(5rem, 26vw, 11rem)/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: -.03em; margin: .6rem 0; font-variant-numeric: tabular-nums; }
+  .dv-agi { font-size: clamp(1.2rem, 5vw, 1.7rem); min-height: 2.2em; }
+  .dv-agi.now { color: #000; background: var(--dv); border-radius: 6px; padding: .2rem .9rem; font-weight: 700; }
+  .dv-cue { font-size: 1.1rem; opacity: .8; margin-top: .4rem; }
+  .dv-run.ready .dv-clock { opacity: .55; }
+  .dv-run.over .dv-clock { color: var(--dv); }
+  .dv-run.flash { animation: dvflash .5s 3; }
+  @keyframes dvflash { 50% { background: #2a0602; } }
+  .dv-ctrl { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; }
+  .dv-list { list-style: none; padding: 0; margin: 1rem auto 0; display: flex; flex-wrap: wrap; gap: .3rem .9rem; justify-content: center; font-size: .85rem; opacity: .7; }
+  .dv-list .done { text-decoration: line-through; opacity: .5; }
+  .dv-list .cur { opacity: 1; font-weight: 700; color: var(--dv); }
+  .dv-end { text-align: left; max-width: 34rem; margin: 0 auto; }
+  .dv-end p { margin: .4rem 0; }
+  .dv-end .btn { margin: .3rem .4rem .3rem 0; }
+  .dv-run.red .dv-end .btn { background: #3a0703; color: #e0281b; }
+  .dv-run.red .dv-end .btn.ghost { background: transparent; border-color: #4a0904; }
 </style>
 <link rel="stylesheet" href="weich.css">
 </head>
@@ -561,6 +604,7 @@
         </button>
         <div class="nav-menu hidden" id="nav-m-archiv">
           <button type="button" id="tab-rolls" aria-current="page">Meine Filme</button>
+          <button type="button" id="tab-dev">Entwickeln</button>
           <button type="button" id="tab-inv">Vorrat</button>
           <button type="button" id="tab-cams">Kameras</button>
         </div>
@@ -588,6 +632,36 @@
         <button class="btn" id="new-roll">Neuer Film</button>
       </div>
       <div class="list" id="rolls"></div>
+    </div>
+
+    <div id="view-dev" class="hidden">
+      <section class="calc-box">
+        <h3>Film und Rezept</h3>
+        <div class="grid">
+          <div class="wide"><label for="dv-roll">Welcher Film wird entwickelt?</label><select id="dv-roll"></select></div>
+          <div class="wide"><label for="dv-copy">Rezept von einem früheren Film übernehmen</label><select id="dv-copy"></select><div class="hint" id="dv-copy-hint"></div></div>
+          <div><label for="dv-dev">Entwickler</label><input id="dv-dev" placeholder="z. B. Rodinal" autocomplete="off"></div>
+          <div><label for="dv-dil">Verdünnung</label><input id="dv-dil" placeholder="1+50" autocomplete="off"></div>
+          <div><label for="dv-base">Grundzeit bei 20 °C (min:sek)</label><input id="dv-base" placeholder="11:00" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="dv-push">Push/Pull</label><select id="dv-push"></select></div>
+          <div><label for="dv-temp">Badtemperatur (°C)</label><input id="dv-temp" type="number" step="0.5" min="10" max="30" value="20" inputmode="decimal"></div>
+          <div><label for="dv-reels">Spulen in der Dose</label>
+            <div class="dv-count"><button type="button" class="btn ghost" data-r="-1" aria-label="Eine Spule weniger">−</button><output id="dv-reels">1</output><button type="button" class="btn ghost" data-r="1" aria-label="Eine Spule mehr">+</button></div></div>
+          <div><label for="dv-ml">Chemie je Spule (ml)</label><input id="dv-ml" type="number" min="50" step="10" value="300" inputmode="numeric"></div>
+        </div>
+        <p class="calc-out" id="dv-out" aria-live="polite"></p>
+        <p class="hint" id="dv-hint"></p>
+      </section>
+      <section class="calc-box">
+        <h3>Schritte</h3>
+        <p class="hint">Haken weg = Schritt auslassen. Kippen in Sekunden: zu Beginn, dann alle … für …; 0 = nicht kippen.</p>
+        <div id="dv-steps"></div>
+      </section>
+      <div class="dv-go">
+        <label class="dv-check"><input type="checkbox" id="dv-redmode"> Dunkelkammer-Modus (rot auf schwarz)</label>
+        <button type="button" class="btn" id="dv-start">Timer starten</button>
+      </div>
+      <p class="hint">Der Bildschirm bleibt an, solange der Timer läuft. Auf dem iPhone den Lautlos-Schalter aus, sonst hörst du die Signale nicht. Tippen irgendwo auf die große Fläche startet den nächsten Schritt.</p>
     </div>
 
     <div id="view-inv" class="hidden">
@@ -1007,6 +1081,23 @@
 </main>
 
 <!-- Dialog: Film anlegen / bearbeiten -->
+<div id="dv-run" class="dv-run hidden" role="dialog" aria-modal="true" aria-label="Entwicklungs-Timer">
+  <div class="dv-top"><span id="dv-stepno"></span><button type="button" class="dv-mini" id="dv-redtoggle">Rotlicht</button></div>
+  <button type="button" class="dv-tap" id="dv-tap">
+    <span class="dv-name" id="dv-name"></span>
+    <span class="dv-clock" id="dv-clock">0:00</span>
+    <span class="dv-agi" id="dv-agi"></span>
+    <span class="dv-cue" id="dv-cue"></span>
+  </button>
+  <div class="dv-end hidden" id="dv-end"></div>
+  <div class="dv-ctrl" id="dv-ctrl">
+    <button type="button" id="dv-pause">Pause</button>
+    <button type="button" id="dv-skip">Schritt beenden</button>
+    <button type="button" id="dv-abort">Abbrechen</button>
+  </div>
+  <ol class="dv-list" id="dv-list"></ol>
+</div>
+
 <dialog id="dlg">
   <form id="roll-form">
     <h2 id="dlg-title">Neuer Film</h2>
@@ -1021,6 +1112,7 @@
         <div class="wide"><label><input id="f-age-correction" type="checkbox" style="width:auto"> EI wegen Alterung angepasst (kein automatischer Pull)</label></div>
         <div class="wide hint" id="ei-hint"></div><div class="wide hint" id="expiry-advice" aria-live="polite"></div>
         <div><label for="f-format">Format</label><input id="f-format" name="format" placeholder="35mm / 120 / 4x5"></div>
+        <div><label for="f-rebate">Randcode (Rebate)</label><input id="f-rebate" name="rebate_code" placeholder="z. B. HP5 PLUS 8 2" autocomplete="off"></div>
         <div><label for="f-camera">Kamera</label><select id="f-camera" name="camera_id"></select></div>
         <div><label for="f-shot">Aufnahmedatum</label><input id="f-shot" name="shot_on" type="date"></div>
         <div><label for="f-status">Status</label>
@@ -1036,6 +1128,7 @@
         <div><label for="f-dil">Verdünnung</label><input id="f-dil" name="dilution" placeholder="1+50"></div>
         <div><label for="f-temp">Temperatur (°C)</label><input id="f-temp" name="temp_c" type="number" step="0.1" placeholder="20"></div>
         <div><label for="f-time">Zeit (min:sek)</label><input id="f-time" name="time_min" placeholder="11:30"></div>
+        <div><label for="f-reels">Spulen in der Dose</label><input id="f-reels" name="reels" type="number" min="1" max="20" inputmode="numeric" placeholder="1"></div>
         <div class="wide"><label for="f-agi">Bewegung (Kippen)</label><input id="f-agi" name="agitation" placeholder="30 s zu Beginn, dann 10 s pro Minute"></div>
       </div>
     </fieldset>
@@ -1111,6 +1204,7 @@
     <div class="dlg-actions">
       <button type="button" class="btn danger hidden" id="del-roll">Film löschen</button>
       <div class="right">
+        <button type="button" class="btn ghost hidden" id="dev-roll">Entwickeln ⏱</button>
         <button type="button" class="btn ghost" id="close-dlg">Schließen</button>
         <button type="submit" class="btn">Speichern</button>
       </div>
@@ -1121,6 +1215,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="nrechner.js?v=4"></script>
+<script src="devtimer.js?v=1"></script>
 <script>
 let db;
 try {
@@ -1175,6 +1270,7 @@ async function loadAll() {
   renderRolls(); renderCameras();
   window.nrRefreshAttach?.();
   window.nrLoadOwn?.();
+  window.dvRefresh?.();
   loadInventory();
 }
 
@@ -1184,7 +1280,7 @@ function showTab(name) {
   if (name !== "hb") document.body.classList.remove("hb-full");
   const cur = document.querySelector('.tabs [aria-current="page"]')?.id.slice(4);
   if (name === "hb" && cur && cur !== "hb") hbBack = cur;
-  for (const t of ["rolls", "inv", "cams", "calc", "guide", "hb", "tb"]) {
+  for (const t of ["rolls", "dev", "inv", "cams", "calc", "guide", "hb", "tb"]) {
     $("#view-" + t).classList.toggle("hidden", name !== t);
     if (name === t) $("#tab-" + t).setAttribute("aria-current", "page"); else $("#tab-" + t).removeAttribute("aria-current");
   }
@@ -1194,7 +1290,7 @@ function showTab(name) {
 }
 // Menüs ☰: beide zeigen nur ihren Namen, die aktive Gruppe ist orange umrandet
 function navSync(name) {
-  const grp = { rolls: "archiv", inv: "archiv", cams: "archiv", calc: "wissen", guide: "wissen", tb: "wissen", hb: "wissen" }[name];
+  const grp = { rolls: "archiv", dev: "archiv", inv: "archiv", cams: "archiv", calc: "wissen", guide: "wissen", tb: "wissen", hb: "wissen" }[name];
   document.querySelectorAll(".nav-grp").forEach((g) => {
     const on = g.dataset.grp === grp; g.classList.toggle("on", on);
   });
@@ -1213,6 +1309,7 @@ document.querySelectorAll(".nav-burger").forEach((b) => b.onclick = () => {
 document.addEventListener("click", (e) => { if (!e.target.closest(".nav-grp")) navClose(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") navClose(); });
 $("#tab-rolls").onclick = () => showTab("rolls");
+$("#tab-dev").onclick = () => { showTab("dev"); window.dvRefresh?.(); };
 $("#tab-cams").onclick = () => showTab("cams");
 $("#tab-inv").onclick = () => showTab("inv");
 $("#tab-calc").onclick = () => showTab("calc");
@@ -2408,8 +2505,9 @@ function openRoll(id) {
       if (el.name && el.name !== "camera_id" && r[el.name] != null) el.value = r[el.name];
     }
   }
-  $("#roll-err").textContent = "";
+  msg($("#roll-err"), "", "err");
   $("#del-roll").classList.toggle("hidden", !r);
+  $("#dev-roll").classList.toggle("hidden", !r || !["geladen", "belichtet"].includes(r.status));
   $("#photos-hint").classList.toggle("hidden", !!r);
   $("#photos-ui").classList.toggle("hidden", !r);
   $("#frames-hint").classList.toggle("hidden", !!r);
@@ -2465,6 +2563,7 @@ form.onsubmit = async (e) => {
   row.iso = row.iso ? parseInt(row.iso, 10) : null;
   row.temp_c = row.temp_c ? parseFloat(row.temp_c) : null;
   row.ei = row.ei ? parseInt(row.ei, 10) : null;
+  row.reels = row.reels ? parseInt(row.reels, 10) : null;
   if (row.ei && row.iso) row.push_pull = $("#f-age-correction").checked && row.ei !== row.iso
     ? `Alterskorrektur (EI ${row.ei}, Nenn-ISO ${row.iso}); Entwicklung separat festlegen`
     : pushPullLabel(row.iso, row.ei);   // sonst bleibt ein älterer Eintrag unberührt
@@ -2932,6 +3031,338 @@ $("#cams").onclick = async (e) => {
   if (error) return alert("Fehler: " + error.message);
   loadAll();
 };
+/* ---------- Entwickeln: Timer mit Schritten, Kippen, Push/Pull- und Temperatur-Ausgleich ---------- */
+(() => {
+  const D = window.DevTimer;
+  const LS_SETUP = "devSetup", LS_RUN = "devRun", LS_RED = "devRed";
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const num = (x, d = 2) => (+x).toLocaleString("de-DE", { maximumFractionDigits: d });
+  const norm = (s) => String(s || "").trim().toLocaleLowerCase("de");
+  const today = () => new Date().toLocaleDateString("sv-SE");
+  let steps = clone(D.DEFAULT_STEPS), reels = 1, baseTemp = 20, rollId = "", copyFrom = "";
+  let red = localStorage.getItem(LS_RED) === "1";
+
+  /* --- Einstellungen --- */
+  const PUSH = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3];
+  $("#dv-push").innerHTML = PUSH.map((v) => `<option value="${v}"${v === 0 ? " selected" : ""}>${v === 0 ? "normal" : D.signedStops(v) + (Math.abs(v) <= 1 ? " Stufe" : " Stufen")}</option>`).join("");
+  const setPush = (v) => { $("#dv-push").value = String(Math.max(-2, Math.min(3, D.half(v)))); };
+  const temp = () => { const t = parseFloat(String($("#dv-temp").value).replace(",", ".")); return isFinite(t) ? D.half(t) : 20; };
+
+  function saveSetup() {
+    try { localStorage.setItem(LS_SETUP, JSON.stringify({ dev: $("#dv-dev").value, dil: $("#dv-dil").value, base: $("#dv-base").value,
+      baseTemp, temp: $("#dv-temp").value, ml: $("#dv-ml").value, reels, steps })); } catch {}
+  }
+  function loadSetup() {
+    let o = null; try { o = JSON.parse(localStorage.getItem(LS_SETUP) || "null"); } catch {}
+    if (!o) return;
+    $("#dv-dev").value = o.dev || ""; $("#dv-dil").value = o.dil || ""; $("#dv-base").value = o.base || "";
+    $("#dv-temp").value = o.temp || 20; $("#dv-ml").value = o.ml || 300;
+    baseTemp = +o.baseTemp || 20; reels = Math.max(1, Math.min(20, +o.reels || 1));
+    if (Array.isArray(o.steps)) steps = D.DEFAULT_STEPS.map((d) => {
+      const s = o.steps.find((x) => x.key === d.key);
+      return s ? { ...clone(d), on: !!s.on, sec: +s.sec || d.sec, agi: d.agi ? { ...d.agi, ...(s.agi || {}) } : undefined } : clone(d);
+    });
+  }
+
+  function renderSteps() {
+    $("#dv-steps").innerHTML = steps.map((st, i) => `<div class="dv-step${st.on ? "" : " off"}" data-i="${i}">
+      <label class="dv-check"><input type="checkbox" data-f="on"${st.on ? " checked" : ""}> ${esc(st.name)}</label>
+      ${st.key === "dev" ? `<div class="dv-calc" id="dv-devtime">–</div>`
+        : `<input class="dv-t" data-f="sec" value="${D.formatMinSec(st.sec)}" inputmode="decimal" autocomplete="off" aria-label="Zeit für ${esc(st.name)} (min:sek)">`}
+      ${st.agi ? `<div class="dv-agi">Kippen:
+        <input type="number" min="0" data-f="first" value="${st.agi.first}" aria-label="${esc(st.name)}: Sekunden Kippen zu Beginn"> s zu Beginn, dann alle
+        <input type="number" min="0" data-f="every" value="${st.agi.every}" aria-label="${esc(st.name)}: Abstand in Sekunden"> s für
+        <input type="number" min="0" data-f="dur" value="${st.agi.dur}" aria-label="${esc(st.name)}: Dauer in Sekunden"> s</div>` : ""}
+    </div>`).join("");
+  }
+  $("#dv-steps").addEventListener("input", (e) => {
+    const row = e.target.closest(".dv-step"), f = e.target.dataset.f;
+    if (!row || !f) return;
+    const st = steps[+row.dataset.i];
+    if (f === "on") { st.on = e.target.checked; row.classList.toggle("off", !st.on); }
+    else if (f === "sec") { const v = D.parseMinSec(e.target.value); if (v > 0) st.sec = v; }
+    else st.agi[f] = Math.max(0, +e.target.value || 0);
+    recalc(); saveSetup();
+  });
+
+  function recalc() {
+    const base = D.parseMinSec($("#dv-base").value), stops = +$("#dv-push").value, T = temp();
+    $('label[for="dv-base"]').textContent = `Grundzeit bei ${num(baseTemp, 1)} °C (min:sek)`;
+    const dev = steps.find((s) => s.key === "dev"), t = D.devTime(base, stops, T, baseTemp);
+    dev.sec = isFinite(t) ? t : 0;
+    $("#dv-devtime").textContent = isFinite(t) ? D.formatMinSec(t) + " min" : "–";
+    $("#dv-reels").textContent = reels;
+    const ml = +$("#dv-ml").value, vol = D.chemVolume(reels, ml), parts = [];
+    $("#dv-out").textContent = !dev.on ? "Ohne Entwickler-Schritt." : base > 0 ? `Entwickler: ${D.formatMinSec(t)} min` : "Trage die Grundzeit aus dem Datenblatt ein.";
+    if (dev.on && base > 0) {
+      const f = [`Grundzeit ${D.formatMinSec(base)}`];
+      if (stops) f.push(`${D.signedStops(stops)} × ${num(D.pushFactor(stops))}`);
+      if (T !== baseTemp) f.push(`${num(T, 1)} °C × ${num(D.tempFactor(T) / D.tempFactor(baseTemp))}`);
+      if (f.length > 1) parts.push(f.join(" · ") + " (Richtwerte, auf 15 s gerundet)");
+    }
+    if (!D.tempInRange(T)) parts.push(`Außerhalb von ${D.TEMP_MIN}–${D.TEMP_MAX} °C wird die Umrechnung ungenau.`);
+    if (isFinite(vol)) parts.push(`Chemie: ${reels} × ${num(ml, 0)} ml = ${num(vol, 0)} ml je Bad`);
+    const total = steps.filter((s) => s.on).reduce((a, s) => a + (s.sec || 0), 0);
+    if (total) parts.push(`Gesamt ohne Umfüllen: ${D.formatMinSec(total)} min`);
+    $("#dv-hint").textContent = parts.join(" — ");
+  }
+  ["#dv-dev", "#dv-dil", "#dv-ml"].forEach((s) => $(s).addEventListener("input", () => { recalc(); saveSetup(); }));
+  $("#dv-base").addEventListener("input", () => { recalc(); saveSetup(); });
+  $("#dv-temp").addEventListener("input", () => { recalc(); saveSetup(); });
+  $("#dv-push").addEventListener("change", () => { recalc(); saveSetup(); });
+  document.querySelectorAll(".dv-count [data-r]").forEach((b) => b.onclick = () => {
+    reels = Math.max(1, Math.min(20, reels + +b.dataset.r)); recalc(); saveSetup();
+  });
+
+  /* --- Film aus dem Archiv und frühere Rezepte --- */
+  function rollLabel(r) {
+    const iso = r.iso ? (r.ei && r.ei !== r.iso ? `, ISO ${r.iso} → EI ${r.ei}` : `, ISO ${r.iso}`) : "";
+    return (r.film || "Film") + iso + (r.format ? ", " + r.format : "") + (r.shot_on ? ", " + fmtDate(r.shot_on) : "");
+  }
+  function fillCopy() {
+    const cur = rolls.find((r) => r.id === rollId);
+    const same = (r) => !!cur && norm(r.film) === norm(cur.film);
+    const done = rolls.filter((r) => r.id !== rollId && r.developer && r.time_min)
+      .sort((a, b) => same(b) - same(a) || String(b.developed_on || b.created_at || "").localeCompare(String(a.developed_on || a.created_at || "")));
+    $("#dv-copy").innerHTML = `<option value="">– nein –</option>` + done.map((r) => `<option value="${r.id}"${r.id === copyFrom ? " selected" : ""}>${same(r) ? "★ " : ""}${esc(r.film)}: ${esc([r.developer, r.dilution, r.time_min + " min", r.temp_c != null && num(r.temp_c, 1) + " °C"].filter(Boolean).join(", "))}${r.developed_on ? " (" + fmtDate(r.developed_on) + ")" : ""}</option>`).join("");
+    if (!$("#dv-copy").value) copyFrom = "";
+    if (!copyFrom) $("#dv-copy-hint").textContent = !done.length ? "Noch keine entwickelten Filme mit Entwickler und Zeit im Archiv." : done.some(same) ? "★ = gleicher Film schon einmal entwickelt" : "";
+  }
+  window.dvRefresh = () => {
+    const open = rolls.filter((r) => r.status === "belichtet" || r.status === "geladen")
+      .sort((a, b) => (a.status === "belichtet" ? 0 : 1) - (b.status === "belichtet" ? 0 : 1));
+    $("#dv-roll").innerHTML = `<option value="">– kein Film aus dem Archiv –</option>` +
+      open.map((r) => `<option value="${r.id}">${esc(rollLabel(r))}${r.status === "geladen" ? " (noch geladen)" : ""}</option>`).join("");
+    $("#dv-roll").value = open.some((r) => r.id === rollId) ? rollId : "";
+    rollId = $("#dv-roll").value;
+    fillCopy();
+  };
+  function pickRoll(id) {
+    rollId = id; copyFrom = "";
+    const r = rolls.find((x) => x.id === id);
+    if (r) {
+      if (r.developer) $("#dv-dev").value = r.developer;
+      if (r.dilution) $("#dv-dil").value = r.dilution;
+      if (r.reels) reels = r.reels;
+      const t = D.parseMinSec(r.time_min);
+      if (t > 0) {   // Zeit schon notiert (z. B. aus dem N-Rechner): gilt so, ohne Push/Pull-Aufschlag
+        $("#dv-base").value = D.formatMinSec(t); baseTemp = r.temp_c != null ? +r.temp_c : 20;
+        $("#dv-temp").value = baseTemp; setPush(0);
+        $("#dv-copy-hint").textContent = `Für diesen Film ist schon ${r.time_min} min notiert. Die Zeit gilt so; Push/Pull steht deshalb auf „normal“.`;
+      } else { setPush(D.stopsFromEi(r.iso, r.ei)); $("#dv-copy-hint").textContent = ""; }
+      const agi = D.parseAgitation(r.agitation);
+      if (agi) steps.find((s) => s.key === "dev").agi = agi;
+    }
+    fillCopy(); renderSteps(); recalc(); saveSetup();
+  }
+  $("#dv-roll").onchange = () => pickRoll($("#dv-roll").value);
+  $("#dv-copy").onchange = () => {
+    const r = rolls.find((x) => x.id === $("#dv-copy").value);
+    copyFrom = r ? r.id : "";
+    if (!r) { $("#dv-copy-hint").textContent = ""; return; }
+    const t = D.parseMinSec(r.time_min), st = D.stopsFromEi(r.iso, r.ei), T = r.temp_c != null ? +r.temp_c : 20;
+    $("#dv-dev").value = r.developer || ""; $("#dv-dil").value = r.dilution || "";
+    if (t > 0) { $("#dv-base").value = D.formatMinSec(Math.round(t / D.pushFactor(st) / 5) * 5); baseTemp = T; $("#dv-temp").value = T; }
+    const setT = (k, v) => { const s = steps.find((x) => x.key === k), x = D.parseMinSec(v); if (x > 0) { s.sec = x; s.on = true; } };
+    setT("stop", r.stop_time); setT("fix", r.fixer_time); setT("wet", r.wetting_time);
+    const a1 = D.parseAgitation(r.agitation), a2 = D.parseAgitation(r.fixer_agitation);
+    if (a1) steps.find((s) => s.key === "dev").agi = a1;
+    if (a2) steps.find((s) => s.key === "fix").agi = a2;
+    $("#dv-copy-hint").textContent = `Übernommen: ${r.time_min} min bei ${num(T, 1)} °C` +
+      (st ? ` mit ${D.signedStops(st)}, daraus Grundzeit ${$("#dv-base").value}.` : ".") + " Push/Pull für diesen Film stellst du oben ein.";
+    renderSteps(); recalc(); saveSetup();
+  };
+  $("#dev-roll").onclick = () => { const id = editingId; dlg.close(); showTab("dev"); window.dvRefresh(); $("#dv-roll").value = id; pickRoll(id); };
+
+  /* --- Ton, Vibration, Bildschirm an --- */
+  let ac = null, wake = null;
+  function unlockAudio() {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === "suspended") ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain(); g.gain.value = 0; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .01);
+    } catch {}
+  }
+  function beep(freq, dur, n = 1) {
+    try {
+      if (ac) {
+        if (ac.state === "suspended") ac.resume();
+        let t = ac.currentTime + .02;
+        for (let k = 0; k < n; k++) {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.frequency.value = freq; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.45, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+          o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02); t += dur + .12;
+        }
+      }
+    } catch {}
+    try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(n > 1 ? [180, 90, 180] : 120); } catch {}
+  }
+  async function lockScreen() {
+    try { if ("wakeLock" in navigator && !wake && document.visibilityState === "visible") { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch {}
+  }
+
+  /* --- Ablauf --- */
+  let run = null, timer = null, last = {};
+  const R = $("#dv-run");
+  const elapsed = () => (run.phase === "run" ? run.acc + Math.max(0, Date.now() - run.t0) / 1000 : run.acc);
+  const persist = () => { try { run ? localStorage.setItem(LS_RUN, JSON.stringify(run)) : localStorage.removeItem(LS_RUN); } catch {} };
+  const meta = document.querySelector('meta[name="theme-color"]'), metaColor = meta?.content;
+
+  function setRed(on) {
+    red = on; localStorage.setItem(LS_RED, on ? "1" : "0");
+    R.classList.toggle("red", on); $("#dv-redmode").checked = on;
+    $("#dv-redtoggle").textContent = on ? "Normal" : "Rotlicht";
+  }
+  $("#dv-redmode").onchange = (e) => setRed(e.target.checked);
+  $("#dv-redtoggle").onclick = () => setRed(!red);
+
+  $("#dv-start").onclick = () => {
+    recalc();
+    const dev = steps.find((s) => s.key === "dev");
+    if (dev.on && !(dev.sec > 0)) { $("#dv-out").textContent = "Die Grundzeit fehlt."; $("#dv-base").focus(); return; }
+    const list = steps.filter((s) => s.on && s.sec > 0).map((s) => ({ key: s.key, name: s.name, sec: s.sec,
+      agi: s.agi && (s.agi.first > 0 || (s.agi.every > 0 && s.agi.dur > 0)) ? { ...s.agi } : null }));
+    if (!list.length) { $("#dv-out").textContent = "Kein Schritt ausgewählt."; return; }
+    unlockAudio();
+    run = { steps: list, done: [], i: 0, phase: "ready", t0: 0, acc: 0, rollId,
+      info: { dev: $("#dv-dev").value.trim(), dil: $("#dv-dil").value.trim(), stops: +$("#dv-push").value, temp: temp(),
+        reels, ml: +$("#dv-ml").value || null, copy: rolls.find((r) => r.id === copyFrom)?.film || "" } };
+    persist(); openRun();
+  };
+
+  function openRun() {
+    setRed(red); R.classList.remove("hidden"); document.body.style.overflow = "hidden";
+    if (meta) meta.content = "#000000";
+    last = {}; lockScreen(); clearInterval(timer); timer = setInterval(render, 200); render(true);
+    $("#dv-tap").focus({ preventScroll: true });
+  }
+  function closeRun() {
+    clearInterval(timer); timer = null; run = null; persist();
+    R.classList.add("hidden"); document.body.style.overflow = "";
+    if (meta) meta.content = metaColor;
+    try { wake?.release(); } catch {} wake = null;
+  }
+  function finishStep() {
+    const st = run.steps[run.i];
+    run.done[run.i] = Math.min(elapsed(), st.sec);
+    run.i++; run.acc = 0; run.t0 = 0;
+    run.phase = run.i >= run.steps.length ? "end" : "ready";
+    if (run.phase === "end") { beep(880, .25, 3); try { wake?.release(); } catch {} }
+    persist(); render(true);
+  }
+  $("#dv-tap").onclick = () => {
+    if (!run) return;
+    unlockAudio();
+    if (run.phase === "ready") { run.phase = "run"; run.t0 = Date.now(); run.acc = 0; beep(660, .12); persist(); render(true); }
+    else if (run.phase === "pause") { run.phase = "run"; run.t0 = Date.now(); persist(); render(true); }
+    else if (run.phase === "run" && elapsed() >= run.steps[run.i].sec) finishStep();
+  };
+  $("#dv-pause").onclick = () => {
+    if (!run) return;
+    unlockAudio();
+    if (run.phase === "run") { run.acc = elapsed(); run.phase = "pause"; }
+    else if (run.phase === "pause") { run.phase = "run"; run.t0 = Date.now(); }
+    persist(); render(true);
+  };
+  $("#dv-skip").onclick = () => {
+    if (!run || run.phase === "end") return;
+    if (run.phase === "ready") { run.done[run.i] = null; run.i++; run.phase = run.i >= run.steps.length ? "end" : "ready"; persist(); render(true); return; }
+    finishStep();
+  };
+  $("#dv-abort").onclick = () => { if (confirm("Timer abbrechen? Der Durchgang wird nicht eingetragen.")) closeRun(); };
+  document.addEventListener("visibilitychange", () => { if (run && document.visibilityState === "visible") { lockScreen(); render(true); } });
+
+  function render(force) {
+    if (!run) return;
+    const st = run.steps[run.i], end = run.phase === "end";
+    $("#dv-tap").classList.toggle("hidden", end); $("#dv-end").classList.toggle("hidden", !end);
+    $("#dv-ctrl").classList.toggle("hidden", end);
+    $("#dv-list").innerHTML = run.steps.map((s, k) => `<li class="${k < run.i ? "done" : k === run.i && !end ? "cur" : ""}">${esc(s.name)}</li>`).join("");
+    if (end) { if (force) renderEnd(); return; }
+    $("#dv-stepno").textContent = `Schritt ${run.i + 1} von ${run.steps.length}`;
+    $("#dv-name").textContent = st.name;
+    const next = run.steps[run.i + 1], e = elapsed(), left = st.sec - e, over = run.phase !== "ready" && left <= 0;
+    R.classList.toggle("ready", run.phase === "ready"); R.classList.toggle("over", over);
+    $("#dv-pause").textContent = run.phase === "pause" ? "Weiter" : "Pause";
+    $("#dv-pause").disabled = run.phase === "ready";
+    $("#dv-skip").textContent = run.phase === "ready" ? "Schritt auslassen" : "Schritt beenden";
+    const agiBox = $("#dv-agi");
+    if (run.phase === "ready") {
+      $("#dv-clock").textContent = D.formatMinSec(st.sec);
+      agiBox.textContent = st.agi ? "Kippen: " + D.agitationText(st.agi) : ""; agiBox.classList.remove("now");
+      $("#dv-cue").textContent = run.i === 0 ? "Tippen zum Starten" : `${st.name} einfüllen, dann tippen`;
+      last = { i: run.i };
+      return;
+    }
+    if (over) {
+      $("#dv-clock").textContent = "+" + D.formatMinSec(-left);
+      agiBox.textContent = ""; agiBox.classList.remove("now");
+      $("#dv-cue").textContent = next ? `Ausgießen, dann tippen: weiter mit ${next.name}` : "Fertig, tippen";
+      if (!last.over) { last.over = true; if (!force || left > -2) { beep(880, .3, 3); R.classList.remove("flash"); void R.offsetWidth; R.classList.add("flash"); } }
+      return;
+    }
+    $("#dv-clock").textContent = D.formatMinSec(left);
+    const a = D.agitationAt(e, st.sec, st.agi);
+    if (a.active) { agiBox.textContent = `Jetzt kippen · noch ${Math.ceil(a.left)} s`; agiBox.classList.add("now"); }
+    else { agiBox.textContent = a.next != null ? `Kippen in ${D.formatMinSec(a.next)}` : st.agi ? "Nicht mehr kippen" : ""; agiBox.classList.remove("now"); }
+    $("#dv-cue").textContent = run.phase === "pause" ? "Pausiert" : left <= 10 ? "Gleich ausgießen" : next ? `Danach: ${next.name}` : "Letzter Schritt";
+    // Signale nur bei echten Wechseln (nicht beim Neuladen der Seite)
+    const key = a.active ? "a" + a.n : "w";
+    if (last.i === run.i && run.phase === "run") {
+      if (key !== last.key && a.active) beep(990, .12, 2);
+      else if (key !== last.key && last.key?.startsWith("a")) beep(660, .1);
+      if (left <= 10 && !last.warn && st.sec > 20) beep(1200, .08);
+    }
+    last = { i: run.i, key, warn: left <= 10, over: false };
+  }
+
+  function renderEnd() {
+    const I = run.info, t = (k) => { const i = run.steps.findIndex((s) => s.key === k); return i >= 0 && run.done[i] > 0 ? D.formatMinSec(run.done[i]) : ""; };
+    const r = rolls.find((x) => x.id === run.rollId), vol = D.chemVolume(I.reels, I.ml);
+    const rows = run.steps.map((s, k) => `${esc(s.name)} ${run.done[k] > 0 ? D.formatMinSec(run.done[k]) : "ausgelassen"}`).join(" · ");
+    $("#dv-end").innerHTML = `<h2 class="dv-name">Fertig</h2>
+      <p>${r ? esc(rollLabel(r)) : "Ohne Film aus dem Archiv"}</p>
+      <p>${esc([I.dev, I.dil].filter(Boolean).join(" ")) || "Entwickler"}${t("dev") ? `: ${t("dev")} min bei ${num(I.temp, 1)} °C` : ""}${I.stops ? ` (${D.signedStops(I.stops)})` : ""}</p>
+      <p>${rows}</p>
+      <p>${I.reels} Spule(n)${isFinite(vol) ? `, ${num(vol, 0)} ml je Bad` : ""}</p>
+      <div><button type="button" class="btn" id="dv-log">${r ? "Ins Logbuch eintragen" : "Als neuen Film anlegen"}</button>
+      <button type="button" class="btn ghost" id="dv-close">Schließen ohne Eintrag</button></div>
+      <div class="msg" id="dv-end-msg" role="status"></div>`;
+    $("#dv-close").onclick = () => { if (confirm("Ohne Eintrag schließen?")) closeRun(); };
+    $("#dv-log").onclick = toLog;
+  }
+
+  async function toLog() {
+    const I = run.info, t = (k) => { const i = run.steps.findIndex((s) => s.key === k); return i >= 0 && run.done[i] > 0 ? D.formatMinSec(run.done[i]) : null; };
+    const dev = run.steps.find((s) => s.key === "dev"), fix = run.steps.find((s) => s.key === "fix"), vol = D.chemVolume(I.reels, I.ml);
+    const patch = { status: "entwickelt", developed_on: today(), developer: I.dev || null, dilution: I.dil || null,
+      temp_c: t("dev") ? I.temp : null, time_min: t("dev"), agitation: dev?.agi ? D.agitationText(dev.agi) : null,
+      stop_time: t("stop"), fixer_time: t("fix"), fixer_agitation: fix?.agi ? D.agitationText(fix.agi) : null,
+      wetting_time: t("wet"), reels: I.reels };
+    for (const k of Object.keys(patch)) if (patch[k] == null || patch[k] === "") delete patch[k];
+    const line = `Timer (${new Date().toLocaleDateString("de-DE")}): ` + [I.stops ? D.signedStops(I.stops) : "",
+      t("dev") ? `Entwickler ${t("dev")} min bei ${num(I.temp, 1)} °C` : "", `${I.reels} Spule(n)` + (isFinite(vol) ? `, ${num(vol, 0)} ml je Bad` : ""),
+      I.copy ? `Rezept wie ${I.copy}` : ""].filter(Boolean).join(", ") + ".";
+    const id = run.rollId, r = rolls.find((x) => x.id === id);
+    if (r) {
+      patch.notes = (r.notes ? r.notes.trimEnd() + "\n" : "") + line;
+      $("#dv-log").disabled = true;
+      const { error } = await db.from("rolls").update(patch).eq("id", id);
+      if (error) { $("#dv-log").disabled = false; msg($("#dv-end-msg"), "Eintragen fehlgeschlagen: " + error.message, "err"); return; }
+      closeRun(); rollId = ""; await loadAll(); showTab("rolls"); openRoll(id);
+      msg($("#roll-err"), "Ins Logbuch eingetragen. Randcode und Notizen kannst du hier ergänzen.", "ok");
+    } else {
+      closeRun(); showTab("rolls"); openRoll(null);
+      for (const [k, v] of Object.entries({ ...patch, notes: line })) { const el = form.elements[k]; if (el) el.value = v; }
+      autoGrow($("#f-notes"));
+      msg($("#roll-err"), "Trage noch den Filmnamen ein und speichere.", "ok");
+    }
+  }
+
+  /* --- Start --- */
+  loadSetup(); setRed(red); renderSteps(); recalc();
+  try { const saved = JSON.parse(localStorage.getItem(LS_RUN) || "null"); if (saved?.steps?.length) { run = saved; openRun(); } } catch {}
+})();
 </script>
 </body>
 </html>
