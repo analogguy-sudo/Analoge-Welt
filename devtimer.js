@@ -132,14 +132,23 @@
       rezepte: list.map(normalizePreset) }, null, 2);
   }
 
-  // Chemie: Rest in Filmen bzw. Blatt (null = ohne Kapazität, z. B. Einmalentwickler)
+  // Chemie: Rest in Filmen bzw. Blatt; bei Konzentrat-Flaschen (einmal) in ml. null = nichts zum Abziehen angegeben
   function chemRest(chem, used) {
-    if (!chem || chem.einmal || !(+chem.kapazitaet > 0)) return null;
+    if (!chem) return null;
+    if (chem.einmal) return +chem.volumen_ml > 0 ? Math.round((+chem.volumen_ml - (+used || 0)) * 10) / 10 : null;
+    if (!(+chem.kapazitaet > 0)) return null;
     return Math.round((+chem.kapazitaet - (+used || 0)) * 10) / 10;
+  }
+  // Konzentrat in einer Füllmenge: 300 ml bei 1+50 → 5,9 ml. NaN, wenn die Verdünnung nicht „a+b“ ist
+  function concentrateMl(totalMl, dilution) {
+    const m = String(dilution ?? "").match(/^\s*(\d+(?:[.,]\d+)?)\s*\+\s*(\d+(?:[.,]\d+)?)\s*$/);
+    if (!m || !(totalMl > 0)) return NaN;
+    const a = parseFloat(m[1].replace(",", ".")), b = parseFloat(m[2].replace(",", "."));
+    return a > 0 && b >= 0 ? Math.round((totalMl * a / (a + b)) * 10) / 10 : NaN;
   }
   const M2_TO_BLATT = 1 / (0.18 * 0.24);   // 1 m² ≈ 23 Blatt 18×24
 
-  const api = { normalizePreset, parsePresetFile, presetFileJson, chemRest, M2_TO_BLATT, PUSH_PER_STOP, PULL_PER_STOP, BASE_TEMP, TEMP_MIN, TEMP_MAX, half, stopsFromEi, pushFactor, tempFactor,
+  const api = { normalizePreset, parsePresetFile, presetFileJson, chemRest, concentrateMl, M2_TO_BLATT, PUSH_PER_STOP, PULL_PER_STOP, BASE_TEMP, TEMP_MIN, TEMP_MAX, half, stopsFromEi, pushFactor, tempFactor,
     tempInRange, devTime, parseMinSec, formatMinSec, signedStops, agitationAt, agitationText, parseAgitation, chemVolume, DEFAULT_STEPS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DevTimer = api;

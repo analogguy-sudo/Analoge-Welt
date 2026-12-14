@@ -98,6 +98,16 @@ test("Rezept-Datei: Export und wieder Import ergeben dasselbe", () => {
 test("Chemie: Rest", () => {
   assert.equal(D.chemRest({ kapazitaet: 15 }, 6), 9);
   assert.equal(D.chemRest({ kapazitaet: 15, einmal: true }, 6), null);
+  assert.equal(D.chemRest({ einmal: true, volumen_ml: 500 }, 17.7), 482.3);   // Konzentrat-Flasche in ml
   assert.equal(D.chemRest({ kapazitaet: null }, 1), null);
   assert.equal(Math.round(D.M2_TO_BLATT), 23);
+});
+
+test("Konzentrat für die Füllmenge", () => {
+  assert.equal(D.concentrateMl(300, "1+50"), 5.9);
+  assert.equal(D.concentrateMl(300, "1+25"), 11.5);
+  assert.equal(D.concentrateMl(500, " 1 + 4 "), 100);
+  assert.equal(D.concentrateMl(300, "1,5+100"), 4.4);
+  assert.ok(isNaN(D.concentrateMl(300, "stock")));
+  assert.ok(isNaN(D.concentrateMl(0, "1+50")));
 });
