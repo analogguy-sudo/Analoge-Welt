@@ -2349,7 +2349,8 @@ $("#tb-file").onchange = async (e) => {
     const time = N.formatMinSec(L.timeSec), devName = $("#nr-devname").value.trim();
     if (r.time_min && r.time_min !== time &&
         !confirm(`Bei „${r.film}“ ist schon ${r.time_min} min eingetragen. Durch ${time} min ersetzen?`)) return;
-    const line = `N-Rechner (${new Date().toLocaleDateString("de-DE")}): ${L.devText}, ${time} min bei ${L.temp.toLocaleString("de-DE")} °C – ${L.detail}.`;
+    // Zeit und Temperatur stehen schon in den Feldern; die Notiz hält nur fest, wie es dazu kam
+    const line = `N-Rechner (${new Date().toLocaleDateString("de-DE")}): ${L.devText} – ${L.detail}.`;
     const patch = { time_min: time, temp_c: L.temp, notes: (r.notes ? r.notes.trimEnd() + "\n" : "") + line };
     if (devName) patch.developer = devName;
     msg(m, "Speichere …");
