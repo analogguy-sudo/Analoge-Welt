@@ -98,6 +98,7 @@
   .auth .actions { display: flex; gap: .5rem; margin-top: 1rem; }
   .msg { margin-top: .75rem; font-size: .9rem; min-height: 1.2em; }
   .msg.err { color: #f08a78; } .msg.ok { color: var(--ok); }
+  .hint.err { color: #f08a78; }
 
   /* Tabs + Werkzeugleiste */
   /* Hauptnavigation: zwei Menüs ☰ („Mein Archiv“, „Wissen“) */
@@ -193,6 +194,21 @@
   .dlg-actions .right { display: flex; gap: .5rem; }
   .dev-later { border: 1px dashed var(--line); border-radius: 6px; padding: .7rem 1rem; margin: 1rem 0; }
   .dev-later p { margin: 0 0 .5rem; }
+  .ch-grp { display: flex; align-items: baseline; gap: .6rem; margin: 1.4rem 0 .5rem; font-family: var(--serif); font-size: 1.5rem; font-weight: 400; }
+  .ch-grp .n { font-family: var(--sans); font-size: .85rem; color: var(--muted); }
+  .ch-card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .8rem 1rem; margin-bottom: .6rem; }
+  .ch-card.warn { border-color: var(--safelight); }
+  .ch-top { display: flex; justify-content: space-between; gap: .6rem; flex-wrap: wrap; align-items: baseline; }
+  .ch-top strong { font-family: var(--serif); font-weight: 400; font-size: 1.3rem; }
+  .ch-art { color: var(--muted); font-size: .9rem; }
+  .ch-bar { height: 8px; border-radius: 4px; background: var(--panel-2); margin: .6rem 0 .4rem; overflow: hidden; }
+  .ch-bar span { display: block; height: 100%; background: var(--amber); border-radius: 4px; }
+  .ch-card.warn .ch-bar span { background: var(--safelight); }
+  .ch-sub { font-size: .9rem; color: var(--muted); }
+  .ch-sub b { color: var(--text); font-weight: 600; }
+  .ch-sub .bad, .ch-sub b.bad { color: var(--safelight); }
+  .ch-act { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; align-items: center; }
+  .ch-act .btn { margin: 0; }
   .dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
   .dlg-head #dev-roll { flex: none; margin-top: .45rem; white-space: nowrap; }
 
@@ -628,6 +644,7 @@
           <button type="button" id="tab-rolls" aria-current="page">Meine Filme</button>
           <button type="button" id="tab-dev">Entwickeln</button>
           <button type="button" id="tab-inv">Vorrat</button>
+          <button type="button" id="tab-chem">Chemie</button>
           <button type="button" id="tab-cams">Kameras</button>
         </div>
       </div>
@@ -658,6 +675,17 @@
 
     <div id="view-dev" class="hidden">
       <section class="calc-box">
+        <h3>Eigene Rezepte</h3>
+        <div class="grid"><div class="wide"><label for="dv-preset">Gespeichertes Rezept laden</label><select id="dv-preset"></select></div></div>
+        <div class="ch-act">
+          <button type="button" class="btn ghost small" id="dv-p-save">Einstellung als Rezept speichern</button>
+          <button type="button" class="btn ghost small hidden" id="dv-p-del">Rezept löschen</button>
+          <button type="button" class="btn ghost small" id="dv-p-export">Exportieren (JSON)</button>
+          <label class="btn ghost small" style="display:inline-block">Importieren (JSON)<input type="file" id="dv-p-import" accept=".json,application/json" hidden></label>
+        </div>
+        <div class="msg" id="dv-p-msg" role="status"></div>
+      </section>
+      <section class="calc-box">
         <h3>Film und Rezept</h3>
         <div class="grid">
           <div class="wide"><label for="dv-roll">Welcher Film wird entwickelt?</label><select id="dv-roll"></select></div>
@@ -673,6 +701,17 @@
         </div>
         <p class="calc-out" id="dv-out" aria-live="polite"></p>
         <p class="hint" id="dv-hint"></p>
+      </section>
+      <section class="calc-box">
+        <h3>Chemie aus dem Vorrat</h3>
+        <p class="hint">Wähle die Ansätze, die du benutzt. Nach dem Eintragen ins Logbuch wird je Spule ein Film abgezogen.</p>
+        <div class="grid">
+          <div><label for="dv-c-dev">Entwickler</label><select id="dv-c-dev" data-k="dev" data-art="entwickler"></select></div>
+          <div><label for="dv-c-stop">Stoppbad</label><select id="dv-c-stop" data-k="stop" data-art="stopp"></select></div>
+          <div><label for="dv-c-fix">Fixierer</label><select id="dv-c-fix" data-k="fix" data-art="fixierer"></select></div>
+          <div><label for="dv-c-wet">Netzmittel</label><select id="dv-c-wet" data-k="wet" data-art="netzmittel"></select></div>
+        </div>
+        <p class="hint" id="dv-c-hint"></p>
       </section>
       <section class="calc-box">
         <h3>Schritte</h3>
@@ -713,6 +752,31 @@
       </div>
       <p class="hint" id="inv-total"></p>
       <div id="inv-list"></div>
+    </div>
+
+    <div id="view-chem" class="hidden">
+      <p class="hint">Deine angesetzte Chemie. Wenn du beim Entwickeln einen Ansatz auswählst, zieht der Timer den Verbrauch nach jedem Durchgang automatisch ab.</p>
+      <details class="invbox" id="ch-details"><summary id="ch-sum">Ansatz hinzufügen</summary>
+      <form id="ch-form">
+        <div class="grid">
+          <div class="wide"><label for="ch-name">Name *</label><input id="ch-name" required maxlength="120" placeholder="z. B. Ilford Rapid Fixer" autocomplete="off"></div>
+          <div><label for="ch-art">Art</label><select id="ch-art"><option value="entwickler">Entwickler</option><option value="stopp">Stoppbad</option><option value="fixierer">Fixierer</option><option value="netzmittel">Netzmittel</option><option value="sonstige">Sonstiges</option></select></div>
+          <div><label for="ch-fuer">Für</label><select id="ch-fuer"><option value="film">Film</option><option value="papier">Papier</option></select></div>
+          <div><label for="ch-dil">Verdünnung</label><input id="ch-dil" maxlength="40" placeholder="1+4" autocomplete="off"></div>
+          <div><label for="ch-vol">Angesetzt (ml)</label><input id="ch-vol" type="number" min="1" inputmode="numeric" placeholder="1000"></div>
+          <div><label for="ch-kap">Kapazität laut Datenblatt</label><input id="ch-kap" type="number" min="0" step="any" inputmode="decimal" placeholder="z. B. 24"></div>
+          <div><label for="ch-einh">Einheit</label><select id="ch-einh"></select></div>
+          <div><label for="ch-on">Angesetzt am</label><input id="ch-on" type="date"></div>
+          <div><label for="ch-exp">Haltbar bis</label><input id="ch-exp" type="date"></div>
+          <div class="wide"><label class="dv-check"><input type="checkbox" id="ch-einmal"> Einmalentwickler (wird nach jedem Gebrauch weggekippt, kein Vorrat zum Abziehen)</label></div>
+          <div class="wide"><label for="ch-notes">Notizen</label><input id="ch-notes" maxlength="2000" placeholder="Flasche, Hersteller, Besonderheiten …"></div>
+        </div>
+        <p class="hint" id="ch-kap-hint"></p>
+        <div class="actions"><button type="submit" class="btn" id="ch-save">Ansatz speichern</button><button type="button" class="btn ghost hidden" id="ch-cancel">Abbrechen</button></div>
+      </form>
+      </details>
+      <div class="msg" id="ch-msg" role="status"></div>
+      <div id="ch-list"></div>
     </div>
 
     <div id="view-cams" class="hidden">
@@ -1251,7 +1315,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="nrechner.js?v=4"></script>
-<script src="devtimer.js?v=2"></script>
+<script src="devtimer.js?v=3"></script>
 <script>
 let db;
 try {
@@ -1306,6 +1370,7 @@ async function loadAll() {
   renderRolls(); renderCameras();
   window.nrRefreshAttach?.();
   window.nrLoadOwn?.();
+  await window.Chem?.load();
   window.dvRefresh?.();
   loadInventory();
 }
@@ -1316,7 +1381,7 @@ function showTab(name) {
   if (name !== "hb") document.body.classList.remove("hb-full");
   const cur = document.querySelector('.tabs [aria-current="page"]')?.id.slice(4);
   if (name === "hb" && cur && cur !== "hb") hbBack = cur;
-  for (const t of ["rolls", "dev", "inv", "cams", "calc", "guide", "hb", "tb"]) {
+  for (const t of ["rolls", "dev", "inv", "chem", "cams", "calc", "guide", "hb", "tb"]) {
     $("#view-" + t).classList.toggle("hidden", name !== t);
     if (name === t) $("#tab-" + t).setAttribute("aria-current", "page"); else $("#tab-" + t).removeAttribute("aria-current");
   }
@@ -1326,7 +1391,7 @@ function showTab(name) {
 }
 // Menüs ☰: beide zeigen nur ihren Namen, die aktive Gruppe ist orange umrandet
 function navSync(name) {
-  const grp = { rolls: "archiv", dev: "archiv", inv: "archiv", cams: "archiv", calc: "wissen", guide: "wissen", tb: "wissen", hb: "wissen" }[name];
+  const grp = { rolls: "archiv", dev: "archiv", inv: "archiv", chem: "archiv", cams: "archiv", calc: "wissen", guide: "wissen", tb: "wissen", hb: "wissen" }[name];
   document.querySelectorAll(".nav-grp").forEach((g) => {
     const on = g.dataset.grp === grp; g.classList.toggle("on", on);
   });
@@ -1348,6 +1413,7 @@ $("#tab-rolls").onclick = () => showTab("rolls");
 $("#tab-dev").onclick = () => { showTab("dev"); window.dvRefresh?.(); };
 $("#tab-cams").onclick = () => showTab("cams");
 $("#tab-inv").onclick = () => showTab("inv");
+$("#tab-chem").onclick = () => { showTab("chem"); window.Chem?.load(); };
 $("#tab-calc").onclick = () => showTab("calc");
 $("#tab-guide").onclick = () => showTab("guide");
 $("#tab-tb").onclick = () => { showTab("tb"); loadTabellen(); };
@@ -3085,6 +3151,153 @@ $("#cams").onclick = async (e) => {
   if (error) return alert("Fehler: " + error.message);
   loadAll();
 };
+/* ---------- Chemie: angesetzte Bäder, Verbrauch, Haltbarkeit (Tabellen dev_chemie, dev_verbrauch) ---------- */
+window.Chem = (() => {
+  const D = window.DevTimer;
+  const ART = { entwickler: "Entwickler", stopp: "Stoppbad", fixierer: "Fixierer", netzmittel: "Netzmittel", sonstige: "Sonstiges" };
+  const num = (x, d = 1) => (+x).toLocaleString("de-DE", { maximumFractionDigits: d });
+  const today = () => new Date().toLocaleDateString("sv-SE");
+  let list = [], used = {}, uses = {}, ready = false, editId = null;
+
+  async function load() {
+    if (!user) return;
+    const [c, v] = await Promise.all([
+      db.from("dev_chemie").select("*").order("created_at", { ascending: false }),
+      db.from("dev_verbrauch").select("id, chemie_id, menge, datum"),
+    ]);
+    if (c.error || v.error) {
+      ready = false; list = []; used = {}; uses = {};
+      msg($("#ch-msg"), "Chemie konnte nicht geladen werden: " + (c.error || v.error).message, "err");
+      render(); return;
+    }
+    ready = true; list = c.data || []; used = {}; uses = {};
+    for (const x of v.data || []) { used[x.chemie_id] = (used[x.chemie_id] || 0) + +x.menge; uses[x.chemie_id] = (uses[x.chemie_id] || 0) + 1; }
+    render();
+  }
+  const rest = (ch) => D.chemRest(ch, used[ch.id]);
+  const expired = (ch) => !!ch.haltbar_bis && ch.haltbar_bis < today();
+  const unit = (ch, n) => (ch.einheit === "blatt" ? "Blatt" : +n === 1 ? "Film" : "Filme");
+  // Kurzbeschreibung für Auswahllisten im Timer
+  function label(ch) {
+    const r = rest(ch);
+    return ch.name + (ch.dilution ? ` ${ch.dilution}` : "") +
+      (ch.einmal ? " · einmal" : r != null ? (r <= 0 ? " · erschöpft" : ` · noch ${num(r)} ${unit(ch, r)}`) : "") + (expired(ch) ? " · abgelaufen!" : "");
+  }
+  const active = (art, fuer = "film") => list.filter((ch) => !ch.aufgebraucht && ch.art === art && ch.fuer === fuer);
+
+  function render() {
+    const box = $("#ch-list");
+    if (!ready) { box.innerHTML = `<div class="empty">Die Tabellen für Chemie fehlen noch (sql/dev_tabellen.sql).</div>`; return; }
+    if (!list.length) { box.innerHTML = `<div class="empty">Noch kein Ansatz. Lege oben deinen ersten an, z. B. den Fixierer.</div>`; return; }
+    const card = (ch) => {
+      const r = rest(ch), cap = +ch.kapazitaet, u = used[ch.id] || 0, n = uses[ch.id] || 0, exp = expired(ch);
+      const low = r != null && r <= Math.max(1, cap * 0.15);
+      const sub = [];
+      if (ch.einmal) sub.push(`Einmalentwickler · ${n} ${n === 1 ? "Durchgang" : "Durchgänge"}`);
+      else if (r != null && r <= 0) sub.push(`<b class="bad">erschöpft</b> · ${num(u)} von ${num(cap)} ${unit(ch, cap)} verbraucht`);
+      else if (r != null) sub.push(`<b>noch ${num(r)} ${unit(ch, r)}</b> von ${num(cap)} · ${num(u)} verbraucht`);
+      else sub.push(`${num(u)} ${unit(ch, u)} verbraucht · Kapazität nicht angegeben`);
+      if (ch.volumen_ml) sub.push(`${num(ch.volumen_ml, 0)} ml`);
+      if (ch.angesetzt_am) sub.push(`angesetzt ${fmtDate(ch.angesetzt_am)}`);
+      if (ch.haltbar_bis) sub.push(exp ? `<span class="bad">abgelaufen seit ${fmtDate(ch.haltbar_bis)}</span>` : `haltbar bis ${fmtDate(ch.haltbar_bis)}`);
+      const pct = r != null && cap > 0 ? Math.max(0, Math.min(100, (r / cap) * 100)) : null;
+      return `<div class="ch-card${exp || low ? " warn" : ""}" data-id="${ch.id}">
+        <div class="ch-top"><strong>${esc(ch.name)}</strong><span class="ch-art">${esc([ART[ch.art], ch.dilution].filter(Boolean).join(" · "))}</span></div>
+        ${pct != null ? `<div class="ch-bar" role="img" aria-label="noch ${Math.round(pct)} Prozent"><span style="width:${pct}%"></span></div>` : ""}
+        <div class="ch-sub">${sub.join(" · ")}</div>
+        ${ch.notes ? `<div class="ch-sub">${esc(ch.notes)}</div>` : ""}
+        <div class="ch-act">
+          ${ch.aufgebraucht ? `<button type="button" class="btn ghost small" data-ch="back">Wieder aktiv</button>` : `
+          <button type="button" class="btn ghost small" data-ch="use" aria-label="Einen ${ch.einheit === "blatt" ? "Blatt" : "Film"} abziehen">− 1 ${ch.einheit === "blatt" ? "Blatt" : "Film"}</button>
+          ${n ? `<button type="button" class="btn ghost small" data-ch="undo">Einen Abzug zurücknehmen</button>` : ""}
+          <button type="button" class="btn ghost small" data-ch="empty">Aufgebraucht</button>`}
+          <button type="button" class="btn ghost small" data-ch="edit">Bearbeiten</button>
+          <button type="button" class="btn danger small" data-ch="del">Löschen</button>
+        </div></div>`;
+    };
+    const grp = (title, items) => items.length ? `<h3 class="ch-grp">${title}<span class="n">${items.length}</span></h3>` + items.map(card).join("") : "";
+    const act = list.filter((c) => !c.aufgebraucht), old = list.filter((c) => c.aufgebraucht);
+    box.innerHTML = grp("Für Film", act.filter((c) => c.fuer === "film")) + grp("Für Papier", act.filter((c) => c.fuer === "papier")) +
+      (old.length ? `<details class="invbox"><summary>Aufgebraucht (${old.length})</summary>${old.map(card).join("")}</details>` : "");
+  }
+
+  // Formular
+  function fillUnits(keep) {
+    const papier = $("#ch-fuer").value === "papier";
+    $("#ch-einh").innerHTML = papier ? `<option value="blatt">Blatt</option><option value="m2">m² (in Blatt 18×24 umrechnen)</option>` : `<option value="filme">Filme</option>`;
+    if (keep) $("#ch-einh").value = keep;
+    kapHint();
+  }
+  function kapHint() {
+    const k = +$("#ch-kap").value;
+    $("#ch-kap-hint").textContent = $("#ch-einh").value === "m2" && k > 0 ? `${num(k)} m² ≈ ${Math.round(k * D.M2_TO_BLATT)} Blatt 18×24` :
+      $("#ch-fuer").value === "film" ? "1 Film = Kleinbild 36, Rollfilm 120 oder Planfilm 20×25 (so rechnen die Hersteller)." : "";
+  }
+  $("#ch-fuer").onchange = () => fillUnits();
+  $("#ch-einh").onchange = kapHint; $("#ch-kap").oninput = kapHint;
+  $("#ch-einmal").onchange = () => { $("#ch-kap").disabled = $("#ch-einmal").checked; };
+  function resetForm() {
+    editId = null; $("#ch-form").reset(); $("#ch-on").value = today(); fillUnits();
+    $("#ch-kap").disabled = false; $("#ch-save").textContent = "Ansatz speichern"; $("#ch-cancel").classList.add("hidden");
+    $("#ch-sum").textContent = "Ansatz hinzufügen";
+  }
+  $("#ch-cancel").onclick = () => { resetForm(); $("#ch-details").open = false; };
+  $("#ch-form").onsubmit = async (e) => {
+    e.preventDefault();
+    let kap = $("#ch-kap").value === "" ? null : +$("#ch-kap").value, einheit = $("#ch-einh").value;
+    if (einheit === "m2") { kap = kap != null ? Math.round(kap * D.M2_TO_BLATT) : null; einheit = "blatt"; }
+    const einmal = $("#ch-einmal").checked;
+    const row = { name: $("#ch-name").value.trim(), art: $("#ch-art").value, fuer: $("#ch-fuer").value, dilution: $("#ch-dil").value.trim() || null,
+      volumen_ml: $("#ch-vol").value ? Math.round(+$("#ch-vol").value) : null, kapazitaet: einmal || !(kap > 0) ? null : kap, einheit, einmal,
+      angesetzt_am: $("#ch-on").value || null, haltbar_bis: $("#ch-exp").value || null, notes: $("#ch-notes").value.trim() || null };
+    if (!row.name) return;
+    const res = editId ? await db.from("dev_chemie").update(row).eq("id", editId) : await db.from("dev_chemie").insert(row);
+    if (res.error) { msg($("#ch-msg"), "Speichern fehlgeschlagen: " + res.error.message, "err"); return; }
+    msg($("#ch-msg"), editId ? "Ansatz geändert." : `„${row.name}“ angelegt.`, "ok");
+    resetForm(); $("#ch-details").open = false; load();
+  };
+  $("#ch-list").onclick = async (e) => {
+    const b = e.target.closest("[data-ch]"); if (!b) return;
+    const id = b.closest(".ch-card").dataset.id, ch = list.find((x) => x.id === id), act = b.dataset.ch;
+    if (!ch) return;
+    let res;
+    if (act === "use") res = await db.from("dev_verbrauch").insert({ chemie_id: id, menge: 1 });
+    else if (act === "undo") {
+      const { data } = await db.from("dev_verbrauch").select("id, datum").eq("chemie_id", id).order("datum", { ascending: false });
+      if (!data?.length) return;
+      res = await db.from("dev_verbrauch").delete().eq("id", data[0].id);
+    }
+    else if (act === "empty") res = await db.from("dev_chemie").update({ aufgebraucht: true }).eq("id", id);
+    else if (act === "back") res = await db.from("dev_chemie").update({ aufgebraucht: false }).eq("id", id);
+    else if (act === "del") {
+      if (!confirm(`„${ch.name}“ samt Verbrauchsliste löschen? Das lässt sich nicht rückgängig machen. Ist er nur leer, nimm lieber „Aufgebraucht“.`)) return;
+      res = await db.from("dev_chemie").delete().eq("id", id);
+    } else if (act === "edit") {
+      editId = id; $("#ch-details").open = true;
+      $("#ch-name").value = ch.name; $("#ch-art").value = ch.art; $("#ch-fuer").value = ch.fuer; fillUnits(ch.einheit);
+      $("#ch-dil").value = ch.dilution || ""; $("#ch-vol").value = ch.volumen_ml || ""; $("#ch-kap").value = ch.kapazitaet ?? "";
+      $("#ch-einmal").checked = !!ch.einmal; $("#ch-kap").disabled = !!ch.einmal;
+      $("#ch-on").value = ch.angesetzt_am || ""; $("#ch-exp").value = ch.haltbar_bis || ""; $("#ch-notes").value = ch.notes || "";
+      $("#ch-save").textContent = "Änderung speichern"; $("#ch-cancel").classList.remove("hidden"); $("#ch-sum").textContent = "Ansatz bearbeiten";
+      $("#ch-details").scrollIntoView({ block: "start" }); kapHint(); return;
+    }
+    if (res?.error) { msg($("#ch-msg"), "Fehler: " + res.error.message, "err"); return; }
+    msg($("#ch-msg"), ""); load();
+  };
+  resetForm();
+
+  // Verbrauch eines Timer-Durchgangs buchen: { chemie_id: menge }
+  async function book(map, rollId) {
+    const rows = Object.entries(map).filter(([id, m]) => id && m > 0 && list.some((c) => c.id === id))
+      .map(([chemie_id, menge]) => ({ chemie_id, menge, roll_id: rollId || null }));
+    if (!rows.length) return null;
+    const { error } = await db.from("dev_verbrauch").insert(rows);
+    await load();
+    return error ? error.message : null;
+  }
+  return { load, list: () => list, active, label, rest, expired, book, unit, ART };
+})();
+
 /* ---------- Entwickeln: Timer mit Schritten, Kippen, Push/Pull- und Temperatur-Ausgleich ---------- */
 (() => {
   const D = window.DevTimer;
@@ -3094,6 +3307,7 @@ $("#cams").onclick = async (e) => {
   const norm = (s) => String(s || "").trim().toLocaleLowerCase("de");
   const today = () => new Date().toLocaleDateString("sv-SE");
   let steps = clone(D.DEFAULT_STEPS), reels = 1, baseTemp = 20, rollId = "", copyFrom = "";
+  let chemSel = { dev: "", stop: "", fix: "", wet: "" }, presets = [];
   let red = localStorage.getItem(LS_RED) === "1";
 
   /* --- Einstellungen --- */
@@ -3104,7 +3318,7 @@ $("#cams").onclick = async (e) => {
 
   function saveSetup() {
     try { localStorage.setItem(LS_SETUP, JSON.stringify({ dev: $("#dv-dev").value, dil: $("#dv-dil").value, base: $("#dv-base").value,
-      baseTemp, temp: $("#dv-temp").value, ml: $("#dv-ml").value, reels, steps })); } catch {}
+      baseTemp, temp: $("#dv-temp").value, ml: $("#dv-ml").value, reels, steps, chemSel })); } catch {}
   }
   function loadSetup() {
     let o = null; try { o = JSON.parse(localStorage.getItem(LS_SETUP) || "null"); } catch {}
@@ -3112,6 +3326,7 @@ $("#cams").onclick = async (e) => {
     $("#dv-dev").value = o.dev || ""; $("#dv-dil").value = o.dil || ""; $("#dv-base").value = o.base || "";
     $("#dv-temp").value = o.temp || 20; $("#dv-ml").value = o.ml || 300;
     baseTemp = +o.baseTemp || 20; reels = Math.max(1, Math.min(20, +o.reels || 1));
+    if (o.chemSel && typeof o.chemSel === "object") for (const k of Object.keys(chemSel)) chemSel[k] = String(o.chemSel[k] || "");
     if (Array.isArray(o.steps)) steps = D.DEFAULT_STEPS.map((d) => {
       const s = o.steps.find((x) => x.key === d.key);
       if (s && d.key === "stop" && s.agi && +s.agi.first === 15 && !+s.agi.every) s.agi = { ...d.agi };   // alte Vorgabe (15 s) → durchgehend
@@ -3161,7 +3376,131 @@ $("#cams").onclick = async (e) => {
     const total = steps.filter((s) => s.on).reduce((a, s) => a + (s.sec || 0), 0);
     if (total) parts.push(`Gesamt ohne Umfüllen: ${D.formatMinSec(total)} min`);
     $("#dv-hint").textContent = parts.join(" — ");
+    chemHint();
   }
+
+  /* --- Chemie aus dem Vorrat --- */
+  const CHEM_SELECTS = ["#dv-c-dev", "#dv-c-stop", "#dv-c-fix", "#dv-c-wet"];
+  function fillChem() {
+    const C = window.Chem; if (!C) return;
+    for (const sel of CHEM_SELECTS) {
+      const el = $(sel), k = el.dataset.k, items = C.active(el.dataset.art, "film");
+      el.innerHTML = `<option value="">– nicht aus dem Vorrat –</option>` + items.map((ch) => `<option value="${ch.id}">${esc(C.label(ch))}</option>`).join("");
+      if (!items.some((ch) => ch.id === chemSel[k])) chemSel[k] = "";
+      el.value = chemSel[k];
+    }
+    chemHint();
+  }
+  function chemHint() {
+    const C = window.Chem; if (!C) return;
+    const warn = [];
+    for (const sel of CHEM_SELECTS) {
+      const k = $(sel).dataset.k, ch = C.list().find((x) => x.id === chemSel[k]), st = steps.find((s) => s.key === k);
+      if (!ch || !st?.on) continue;
+      const r = C.rest(ch);
+      if (C.expired(ch)) warn.push(`${ch.name} ist abgelaufen.`);
+      if (r != null && r < reels) warn.push(r <= 0 ? `${ch.name} ist erschöpft.` : `${ch.name}: nur noch ${r.toLocaleString("de-DE")} ${C.unit(ch, r)} übrig, du entwickelst ${reels}.`);
+    }
+    $("#dv-c-hint").textContent = warn.join(" ");
+    $("#dv-c-hint").classList.toggle("err", warn.length > 0);
+  }
+  CHEM_SELECTS.forEach((sel) => $(sel).addEventListener("change", (e) => {
+    const k = e.target.dataset.k; chemSel[k] = e.target.value;
+    const ch = window.Chem?.list().find((x) => x.id === chemSel[k]);
+    if (k === "dev" && ch) { $("#dv-dev").value = ch.name; if (ch.dilution) $("#dv-dil").value = ch.dilution; }
+    recalc(); saveSetup();
+  }));
+
+  /* --- Eigene Rezepte (Tabelle dev_presets), JSON-Export und -Import --- */
+  const pmsg = (t, k) => msg($("#dv-p-msg"), t, k);
+  async function loadPresets() {
+    if (!user) return;
+    const { data, error } = await db.from("dev_presets").select("*").order("name");
+    if (error) { presets = []; pmsg("Rezepte konnten nicht geladen werden: " + error.message, "err"); }
+    else presets = data || [];
+    const cur = $("#dv-preset").value;
+    $("#dv-preset").innerHTML = `<option value="">${presets.length ? "– Rezept wählen –" : "– noch keine Rezepte –"}</option>` +
+      presets.map((p) => `<option value="${p.id}">${esc(p.name)}${p.developer && !p.name.includes(p.developer) ? " · " + esc(p.developer) : ""}</option>`).join("");
+    $("#dv-preset").value = presets.some((p) => p.id === cur) ? cur : "";
+    $("#dv-p-del").classList.toggle("hidden", !$("#dv-preset").value);
+  }
+  function currentPreset(name) {
+    const base = D.parseMinSec($("#dv-base").value), film = rolls.find((r) => r.id === rollId)?.film || null;
+    return D.normalizePreset({ name, film, developer: $("#dv-dev").value, dilution: $("#dv-dil").value, temp_c: baseTemp,
+      steps: steps.map((st) => ({ key: st.key, sec: st.key === "dev" ? base : st.sec, on: st.on, agi: st.agi })) });
+  }
+  function applyPreset(p) {
+    const dev = p.steps.find((x) => x.key === "dev");
+    $("#dv-dev").value = p.developer || ""; $("#dv-dil").value = p.dilution || "";
+    if (dev) $("#dv-base").value = D.formatMinSec(dev.sec);
+    baseTemp = p.temp_c != null ? +p.temp_c : 20; $("#dv-temp").value = baseTemp;
+    steps = D.DEFAULT_STEPS.map((d) => {
+      const x = p.steps.find((y) => y.key === d.key);
+      return x ? { ...clone(d), on: x.on !== false, sec: d.key === "dev" ? 0 : x.sec, agi: d.agi ? { ...d.agi, ...(x.agi || {}) } : undefined } : { ...clone(d), on: false };
+    });
+    copyFrom = ""; fillCopy(); renderSteps(); recalc(); saveSetup();
+    pmsg(`Rezept „${p.name}“ geladen. Push/Pull und Badtemperatur stellst du für diesen Film ein.`, "ok");
+  }
+  $("#dv-preset").onchange = () => {
+    const p = presets.find((x) => x.id === $("#dv-preset").value);
+    $("#dv-p-del").classList.toggle("hidden", !p);
+    if (p) { try { applyPreset(D.normalizePreset(p)); } catch (e) { pmsg(e.message, "err"); } }
+  };
+  async function upsertPresets(list) {
+    let neu = 0, ersetzt = 0;
+    for (const p of list) {
+      const ex = presets.find((x) => x.name.toLocaleLowerCase("de") === p.name.toLocaleLowerCase("de"));
+      const row = { ...p, updated_at: new Date().toISOString() };
+      const { error } = ex ? await db.from("dev_presets").update(row).eq("id", ex.id) : await db.from("dev_presets").insert(row);
+      if (error) throw new Error(`„${p.name}“: ${error.message}`);
+      ex ? ersetzt++ : neu++;
+      if (!ex) presets.push({ name: p.name });   // gleicher Name zweimal in einer Datei: nicht doppelt anlegen
+    }
+    await loadPresets();
+    return { neu, ersetzt };
+  }
+  $("#dv-p-save").onclick = async () => {
+    if (!(D.parseMinSec($("#dv-base").value) > 0)) { pmsg("Trag zuerst die Grundzeit ein.", "err"); return; }
+    const film = rolls.find((r) => r.id === rollId)?.film;
+    const vorschlag = presets.find((x) => x.id === $("#dv-preset").value)?.name || [film, $("#dv-dev").value, $("#dv-dil").value].filter(Boolean).join(" ") || "Mein Rezept";
+    const name = prompt("Name für das Rezept:", vorschlag);
+    if (!name || !name.trim()) return;
+    const ex = presets.find((x) => x.name.toLocaleLowerCase("de") === name.trim().toLocaleLowerCase("de"));
+    if (ex && !confirm(`Es gibt schon ein Rezept „${ex.name}“. Ersetzen?`)) return;
+    try {
+      const p = currentPreset(name.trim());
+      await upsertPresets([p]);
+      $("#dv-preset").value = presets.find((x) => x.name === p.name)?.id || "";
+      $("#dv-p-del").classList.toggle("hidden", !$("#dv-preset").value);
+      pmsg(`Rezept „${p.name}“ gespeichert.`, "ok");
+    } catch (e) { pmsg("Speichern fehlgeschlagen: " + e.message, "err"); }
+  };
+  $("#dv-p-del").onclick = async () => {
+    const p = presets.find((x) => x.id === $("#dv-preset").value);
+    if (!p || !confirm(`Rezept „${p.name}“ löschen?`)) return;
+    const { error } = await db.from("dev_presets").delete().eq("id", p.id);
+    if (error) { pmsg("Löschen fehlgeschlagen: " + error.message, "err"); return; }
+    $("#dv-preset").value = ""; await loadPresets(); pmsg(`Rezept „${p.name}“ gelöscht.`, "ok");
+  };
+  $("#dv-p-export").onclick = () => {
+    const ok = []; for (const p of presets) { try { ok.push(D.normalizePreset(p)); } catch {} }
+    if (!ok.length) { pmsg("Noch keine Rezepte zum Exportieren.", "err"); return; }
+    const date = new Date().toLocaleDateString("sv-SE");
+    const url = URL.createObjectURL(new Blob([D.presetFileJson(ok, date)], { type: "application/json" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `analogbook-rezepte-${date}.json` });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    pmsg(`${ok.length} Rezept${ok.length === 1 ? "" : "e"} exportiert.`, "ok");
+  };
+  $("#dv-p-import").onchange = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = "";
+    if (!f) return;
+    if (f.size > 1024 * 1024) { pmsg("Die Datei ist zu groß (höchstens 1 MB).", "err"); return; }
+    try {
+      const list = D.parsePresetFile(await f.text());
+      const r = await upsertPresets(list);
+      pmsg(`Import fertig: ${r.neu} neu${r.ersetzt ? `, ${r.ersetzt} ersetzt (gleicher Name)` : ""}.`, "ok");
+    } catch (err) { pmsg("Import fehlgeschlagen: " + err.message, "err"); }
+  };
   ["#dv-dev", "#dv-dil", "#dv-ml"].forEach((s) => $(s).addEventListener("input", () => { recalc(); saveSetup(); }));
   $("#dv-base").addEventListener("input", () => { recalc(); saveSetup(); });
   $("#dv-temp").addEventListener("input", () => { recalc(); saveSetup(); });
@@ -3191,7 +3530,7 @@ $("#cams").onclick = async (e) => {
       open.map((r) => `<option value="${r.id}">${esc(rollLabel(r))}${r.status === "geladen" ? " (noch geladen)" : ""}</option>`).join("");
     $("#dv-roll").value = open.some((r) => r.id === rollId) ? rollId : "";
     rollId = $("#dv-roll").value;
-    fillCopy();
+    fillCopy(); fillChem(); loadPresets();
   };
   function pickRoll(id) {
     rollId = id; copyFrom = "";
@@ -3355,7 +3694,8 @@ $("#cams").onclick = async (e) => {
     run = { steps: list, done: [], i: 0, phase: "ready", t0: 0, acc: 0, rollId,
       info: { dev: $("#dv-dev").value.trim(), dil: $("#dv-dil").value.trim(), stops: +$("#dv-push").value, temp: temp(),
         base: D.parseMinSec($("#dv-base").value) || null, baseTemp,
-        reels, ml: +$("#dv-ml").value || null, copy: rolls.find((r) => r.id === copyFrom)?.film || "" } };
+        reels, ml: +$("#dv-ml").value || null, copy: rolls.find((r) => r.id === copyFrom)?.film || "",
+        chem: Object.fromEntries(Object.entries(chemSel).filter(([k, id]) => id && list.some((s) => s.key === k))) } };
     persist(); openRun();
   };
 
@@ -3484,6 +3824,16 @@ $("#cams").onclick = async (e) => {
     g.querySelectorAll("circle").forEach((c) => c.classList.toggle("done", +c.dataset.t < e - .2));
   }
 
+  // Welche Ansätze abgezogen werden: nur Schritte, die wirklich gelaufen sind; je Spule ein Film
+  function chemToBook() {
+    const out = {}, names = [];
+    for (const [k, id] of Object.entries(run.info.chem || {})) {
+      const i = run.steps.findIndex((s) => s.key === k), ch = window.Chem?.list().find((x) => x.id === id);
+      if (i < 0 || !(run.done[i] > 0) || !ch) continue;
+      out[id] = (out[id] || 0) + run.info.reels; names.push(`${ch.name} −${run.info.reels}`);
+    }
+    return { map: out, text: names.join(", ") };
+  }
   function renderEnd() {
     const I = run.info, t = (k) => { const i = run.steps.findIndex((s) => s.key === k); return i >= 0 && run.done[i] > 0 ? D.formatMinSec(run.done[i]) : ""; };
     const r = rolls.find((x) => x.id === run.rollId), vol = D.chemVolume(I.reels, I.ml);
@@ -3493,6 +3843,7 @@ $("#cams").onclick = async (e) => {
       <p>${esc([I.dev, I.dil].filter(Boolean).join(" ")) || "Entwickler"}${t("dev") ? `: ${t("dev")} min bei ${num(I.temp, 1)} °C` : ""}${I.stops ? ` (${D.signedStops(I.stops)})` : ""}</p>
       <p>${rows}</p>
       <p>${I.reels} Spule(n)${isFinite(vol) ? `, ${num(vol, 0)} ml je Bad` : ""}</p>
+      ${chemToBook().text ? `<p>Aus dem Chemie-Vorrat wird abgezogen: ${esc(chemToBook().text)}</p>` : ""}
       <div><button type="button" class="btn" id="dv-log">${r ? "Ins Logbuch eintragen" : "Als neuen Film anlegen"}</button>
       <button type="button" class="btn ghost" id="dv-close">Schließen ohne Eintrag</button></div>
       <div class="msg" id="dv-end-msg" role="status"></div>`;
@@ -3518,9 +3869,13 @@ $("#cams").onclick = async (e) => {
       $("#dv-log").disabled = true;
       const { error } = await db.from("rolls").update(patch).eq("id", id);
       if (error) { $("#dv-log").disabled = false; msg($("#dv-end-msg"), "Eintragen fehlgeschlagen: " + error.message, "err"); return; }
+      const cerr = await window.Chem?.book(chemToBook().map, id);
       closeRun(); rollId = ""; await loadAll(); showTab("rolls"); openRoll(id);
-      msg($("#roll-err"), "Ins Logbuch eingetragen. Randcode und Notizen kannst du hier ergänzen.", "ok");
+      msg($("#roll-err"), cerr ? "Ins Logbuch eingetragen, aber der Chemie-Verbrauch ließ sich nicht abziehen: " + cerr
+        : "Ins Logbuch eingetragen. Randcode und Notizen kannst du hier ergänzen.", cerr ? "err" : "ok");
     } else {
+      const cerr = await window.Chem?.book(chemToBook().map, null);
+      if (cerr) alert("Der Chemie-Verbrauch ließ sich nicht abziehen: " + cerr);
       closeRun(); showTab("rolls"); openRoll(null);
       for (const [k, v] of Object.entries({ ...patch, ...(line ? { notes: line } : {}) })) { const el = form.elements[k]; if (el) el.value = v; }
       autoGrow($("#f-notes")); devBoxSync();

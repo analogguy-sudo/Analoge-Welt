@@ -70,3 +70,34 @@ test("Durchgehend kippen: „zu Beginn“ so lang wie der Schritt", () => {
   const stop = D.DEFAULT_STEPS.find((s) => s.key === "stop");
   assert.equal(stop.agi.first, stop.sec);
 });
+
+test("Rezept prüfen: säubert und lehnt Unsinn ab", () => {
+  const p = D.normalizePreset({ name: " Rodinal HP5 ", developer: "Rodinal", dilution: "1+50", temp_c: "20,3",
+    steps: [{ key: "dev", sec: 690, agi: { first: 30, every: 60, dur: 10 } }, { key: "fix", sec: 300, on: false }, { key: "xyz", sec: 5 }, { key: "dev", sec: 1 }] });
+  assert.equal(p.name, "Rodinal HP5");
+  assert.equal(p.temp_c, 20.5);
+  assert.deepEqual(p.steps.map((s) => s.key), ["dev", "fix"]);
+  assert.equal(p.steps[1].on, false);
+  assert.deepEqual(p.steps[1].agi, { first: 0, every: 0, dur: 0 });
+  assert.throws(() => D.normalizePreset({ name: "", steps: [] }), /keinen Namen/);
+  assert.throws(() => D.normalizePreset({ name: "X", steps: [{ key: "fix", sec: 60 }] }), /Entwicklerzeit/);
+  assert.throws(() => D.normalizePreset({ name: "X", temp_c: 80, steps: [{ key: "dev", sec: 60 }] }), /Temperatur/);
+});
+
+test("Rezept-Datei: Export und wieder Import ergeben dasselbe", () => {
+  const list = [{ name: "A", developer: "ID-11", temp_c: 20, steps: [{ key: "dev", sec: 600, on: true, agi: { first: 30, every: 60, dur: 10 } }] }];
+  const json = D.presetFileJson(list, "2026-12-14");
+  assert.match(json, /"format": "analogbook-rezepte"/);
+  const back = D.parsePresetFile(json);
+  assert.equal(back.length, 1);
+  assert.equal(back[0].steps[0].sec, 600);
+  assert.equal(D.parsePresetFile(JSON.stringify(list[0]))[0].name, "A");   // einzelnes Rezept geht auch
+  assert.throws(() => D.parsePresetFile("{kaputt"), /kein gültiges JSON/);
+});
+
+test("Chemie: Rest", () => {
+  assert.equal(D.chemRest({ kapazitaet: 15 }, 6), 9);
+  assert.equal(D.chemRest({ kapazitaet: 15, einmal: true }, 6), null);
+  assert.equal(D.chemRest({ kapazitaet: null }, 1), null);
+  assert.equal(Math.round(D.M2_TO_BLATT), 23);
+});

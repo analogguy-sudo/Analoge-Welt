@@ -99,7 +99,47 @@
     { key: "wet", name: "Netzmittel", sec: 60, on: true },
   ];
 
-  const api = { PUSH_PER_STOP, PULL_PER_STOP, BASE_TEMP, TEMP_MIN, TEMP_MAX, half, stopsFromEi, pushFactor, tempFactor,
+  /* Eigene Rezepte: Prüfen und Aufräumen (auch für den JSON-Import aus fremden Dateien) */
+  const clampInt = (v, max) => Math.max(0, Math.min(max, Math.round(+v || 0)));
+  function normalizePreset(p) {
+    if (!p || typeof p !== "object" || Array.isArray(p)) throw new Error("Ein Eintrag ist kein Rezept.");
+    const str = (v, max) => (v == null ? null : String(v).trim().slice(0, max) || null);
+    const name = str(p.name, 120);
+    if (!name) throw new Error("Ein Rezept hat keinen Namen.");
+    const t = p.temp_c == null || p.temp_c === "" ? null : +String(p.temp_c).replace(",", ".");
+    if (t != null && !(t >= 10 && t <= 45)) throw new Error(`„${name}“: Temperatur ${p.temp_c} °C ist ungültig.`);
+    const steps = (Array.isArray(p.steps) ? p.steps : []).map((x) => {
+      const d = DEFAULT_STEPS.find((s) => s.key === x?.key), sec = Math.round(+x?.sec);
+      if (!d || !(sec > 0 && sec <= 4 * 3600)) return null;
+      const o = { key: d.key, name: d.name, sec, on: x.on !== false };
+      if (d.agi) { const a = x.agi || {}; o.agi = { first: clampInt(a.first, 3600), every: clampInt(a.every, 3600), dur: clampInt(a.dur, 600) }; }
+      return o;
+    }).filter(Boolean).filter((s, i, all) => all.findIndex((y) => y.key === s.key) === i);
+    if (!steps.some((s) => s.key === "dev")) throw new Error(`„${name}“: Die Entwicklerzeit fehlt.`);
+    return { name, film: str(p.film, 120), developer: str(p.developer, 120), dilution: str(p.dilution, 40),
+      temp_c: t == null ? null : Math.round(t * 2) / 2, steps, notes: str(p.notes, 2000) };
+  }
+  function parsePresetFile(text) {
+    let j;
+    try { j = JSON.parse(text); } catch { throw new Error("Die Datei ist kein gültiges JSON."); }
+    const list = Array.isArray(j) ? j : Array.isArray(j?.rezepte) ? j.rezepte : [j];
+    if (!list.length) throw new Error("In der Datei steht kein Rezept.");
+    if (list.length > 500) throw new Error("Zu viele Rezepte in einer Datei (höchstens 500).");
+    return list.map(normalizePreset);
+  }
+  function presetFileJson(list, date) {
+    return JSON.stringify({ format: "analogbook-rezepte", version: 1, exportiert: date || new Date().toISOString().slice(0, 10),
+      rezepte: list.map(normalizePreset) }, null, 2);
+  }
+
+  // Chemie: Rest in Filmen bzw. Blatt (null = ohne Kapazität, z. B. Einmalentwickler)
+  function chemRest(chem, used) {
+    if (!chem || chem.einmal || !(+chem.kapazitaet > 0)) return null;
+    return Math.round((+chem.kapazitaet - (+used || 0)) * 10) / 10;
+  }
+  const M2_TO_BLATT = 1 / (0.18 * 0.24);   // 1 m² ≈ 23 Blatt 18×24
+
+  const api = { normalizePreset, parsePresetFile, presetFileJson, chemRest, M2_TO_BLATT, PUSH_PER_STOP, PULL_PER_STOP, BASE_TEMP, TEMP_MIN, TEMP_MAX, half, stopsFromEi, pushFactor, tempFactor,
     tempInRange, devTime, parseMinSec, formatMinSec, signedStops, agitationAt, agitationText, parseAgitation, chemVolume, DEFAULT_STEPS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DevTimer = api;
