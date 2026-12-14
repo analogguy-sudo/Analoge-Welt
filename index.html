@@ -98,6 +98,12 @@
   .auth .actions { display: flex; gap: .5rem; margin-top: 1rem; }
   .msg { margin-top: .75rem; font-size: .9rem; min-height: 1.2em; }
   .msg.err { color: #f08a78; } .msg.ok { color: var(--ok); }
+  /* Offline-Hinweis: bleibt sichtbar, auch über dem Timer */
+  .off-bar { position: fixed; left: 50%; transform: translateX(-50%); top: max(.5rem, env(safe-area-inset-top)); z-index: 200;
+    max-width: calc(100vw - 1rem); padding: .4rem .9rem; border-radius: 999px; font-size: .85rem; line-height: 1.35;
+    background: #3a2a12; color: #f3d9a8; border: 1px solid var(--amber); box-shadow: 0 2px 10px rgba(0,0,0,.5); text-align: center; }
+  .off-bar.err { background: #3a1712; color: #f6c2b6; border-color: var(--safelight); }
+  .off-bar button { margin-left: .5rem; background: none; border: 1px solid currentColor; border-radius: 999px; padding: .05rem .6rem; color: inherit; font-size: .8rem; cursor: pointer; }
   .hint.err { color: #f08a78; }
 
   /* Tabs + Werkzeugleiste */
@@ -615,6 +621,7 @@
 </head>
 <body>
 <div class="strip" aria-hidden="true"></div>
+<div class="off-bar hidden" id="off-bar" role="status" aria-live="polite"></div>
 
 <header class="top">
   <h1>Analoge Welt<br>der Fotografie</h1>
@@ -1343,6 +1350,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
+<script src="offline.js?v=1"></script>
 <script src="nrechner.js?v=4"></script>
 <script src="devtimer.js?v=4"></script>
 <script>
@@ -1366,6 +1374,63 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<"
 
 let user = null, cameras = [], rolls = [], editingId = null, frameCounts = {};
 
+/* ---------- Ohne Netz: zuletzt geladene Daten, Warteschlange, Hinweis ---------- */
+const Off = Offline.create(localStorage);
+Off.setOnline(navigator.onLine);
+// Lesen mit Rückfall auf den zuletzt geladenen Stand: liefert { data, error, cached }
+async function offRead(key, query) {
+  let res;
+  try { res = await query; } catch (e) { res = { error: e }; }
+  if (!res.error) { Off.setOnline(true); Off.cacheSet(key, res.data); return { data: res.data, error: null, cached: false }; }
+  if (!Off.isNetErr(res.error)) return { data: null, error: res.error, cached: false };
+  Off.setOnline(false);
+  const data = Off.cacheGet(key);
+  return data ? { data, error: null, cached: true } : { data: null, error: res.error, cached: false };
+}
+// Schreiben: ohne Netz oder bei Netzfehler in die Warteschlange. Liefert { queued, error }.
+// op: { table, op: "insert"|"update", values, match?, label }
+async function offWrite(op) {
+  if (!Off.pending().length && navigator.onLine) {   // wartet schon etwas, kommt der neue Eintrag dahinter
+    let res;
+    try { const t = db.from(op.table); res = op.op === "insert" ? await t.insert(op.values) : await t.update(op.values).match(op.match); }
+    catch (e) { res = { error: e }; }
+    if (!res.error) { Off.setOnline(true); return { queued: false, error: null }; }
+    if (!Off.isNetErr(res.error)) return { queued: false, error: res.error };
+    Off.setOnline(false);
+  }
+  const it = Off.enqueue(op);
+  if (navigator.onLine && Off.isOnline()) await Off.flush(db);
+  return { queued: Off.pending().some((x) => x.qid === it.qid), error: null };
+}
+function offBar(st = Off.state()) {
+  const el = $("#off-bar"), n = st.pending, f = st.failed.length;
+  const plural = (k) => k === 1 ? "1 Eintrag" : k + " Einträge";
+  let html = "";
+  if (f) html = `${plural(f)} konnte${f === 1 ? "" : "n"} nicht gesendet werden: ${esc(st.failed[0].error)}
+    <button type="button" id="off-retry">Nochmal</button><button type="button" id="off-drop">Verwerfen</button>`;
+  else if (!st.online) html = n ? `Offline – ${plural(n)} ${n === 1 ? "wird" : "werden"} nachgereicht` :"Offline – du siehst den zuletzt geladenen Stand";
+  else if (n) html = st.sending ? `Sende ${plural(n)} …` : `${plural(n)} noch nicht gesendet <button type="button" id="off-send">Jetzt senden</button>`;
+  el.innerHTML = html; el.classList.toggle("hidden", !html || !user); el.classList.toggle("err", !!f);
+  if ($("#off-retry")) $("#off-retry").onclick = () => { Off.retryFailed(); offSync(); };
+  if ($("#off-send")) $("#off-send").onclick = () => offSync();
+  if ($("#off-drop")) $("#off-drop").onclick = () => {
+    const it = st.failed[0];
+    if (confirm(`Diesen Eintrag verwerfen? Er wird dann nicht mehr gesendet.\n\n${it.label || it.table}\nFehler: ${it.error}`)) Off.drop(it.qid);
+  };
+}
+Off.onChange(offBar);
+// Warteschlange senden; danach neu laden, damit die Anzeige den Stand der Datenbank zeigt
+async function offSync() {
+  if (!user || !Off.pending().length) return;
+  const r = await Off.flush(db);
+  if (r.sent) loadAll();
+}
+addEventListener("online", () => { Off.setOnline(true); offSync(); });
+addEventListener("offline", () => Off.setOnline(false));
+setInterval(() => { if (Off.state().pending && navigator.onLine) offSync(); }, 30000);
+if ("serviceWorker" in navigator && location.protocol !== "file:")
+  navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service Worker:", e));
+
 /* ---------- Anmeldung ---------- */
 function msg(el, text, kind) { el.textContent = text; el.className = "msg " + (kind || ""); }
 
@@ -1377,23 +1442,26 @@ $("#login").onclick = async () => {
 $("#logout").onclick = () => db.auth.signOut();
 
 db.auth.onAuthStateChange((_event, session) => {
-  user = session?.user ?? null;
+  // Ohne Netz kann Supabase ein abgelaufenes Token nicht erneuern und meldet keine Sitzung,
+  // lässt sie aber gespeichert: dann mit der gespeicherten Person und dem zuletzt geladenen Stand weiterarbeiten
+  user = session?.user ?? (_event === "INITIAL_SESSION" ? Offline.storedUser(localStorage) : null);
+  Off.setUser(user?.id); if (!session && user) Off.setOnline(false);
   $("#auth").classList.toggle("hidden", !!user);
   $("#app").classList.toggle("hidden", !user);
   $("#who").classList.toggle("hidden", !user);
-  if (user) { $("#who-mail").textContent = user.email; loadAll(); checkHandbuch(); }
+  if (user) { $("#who-mail").textContent = user.email; loadAll().then(offSync); checkHandbuch(); }
   else { cameras = []; rolls = []; resetHandbuch(); window.nrRefreshAttach?.(); window.nrLoadOwn?.(); }
 });
 
 /* ---------- Daten laden ---------- */
 async function loadAll() {
   const [c, r, fr] = await Promise.all([
-    db.from("cameras").select("*").order("name"),
-    db.from("rolls").select("*").order("created_at", { ascending: false }),
-    db.from("frames").select("roll_id"),
+    offRead("cameras", db.from("cameras").select("*").order("name")),
+    offRead("rolls", db.from("rolls").select("*").order("created_at", { ascending: false })),
+    offRead("frames", db.from("frames").select("roll_id")),
   ]);
-  if (c.error || r.error) { alert("Fehler beim Laden: " + (c.error || r.error).message); return; }
-  cameras = c.data; rolls = r.data;
+  if (c.error || r.error) { alert((Off.isNetErr(c.error || r.error) ? "Kein Netz und noch nichts gespeichert: " : "Fehler beim Laden: ") + (c.error || r.error).message); return; }
+  cameras = c.data; rolls = Off.overlay("rolls", r.data);
   frameCounts = {};
   (fr.data || []).forEach((f) => { frameCounts[f.roll_id] = (frameCounts[f.roll_id] || 0) + 1; });
   renderRolls(); renderCameras();
@@ -1523,7 +1591,7 @@ const HB = { mode: "", W: 0, H: 0, pages: 0, stride: 0, pos: 0, teil: [], starts
 const hbReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 async function checkHandbuch() {
-  const { data } = await db.rpc("is_admin");
+  const { data } = await offRead("is_admin", db.rpc("is_admin"));
   $("#tab-hb").classList.toggle("hidden", data !== true);
   $("#tab-tb").classList.toggle("hidden", data !== true);
   document.querySelectorAll(".hb-ref").forEach((el) => el.classList.toggle("hidden", data !== true));
@@ -2798,7 +2866,7 @@ $("#f-age-correction").addEventListener("change", updateEiHint);
 let inventory = [], editingInvId = null, pendingInvId = null;
 
 async function loadInventory() {
-  const { data, error } = await db.from("inventory").select("*").order("film");
+  const { data, error } = await offRead("inventory", db.from("inventory").select("*").order("film"));
   inventory = data || [];
   const n = $("#inv-notice");
   n.classList.toggle("hidden", !error);
@@ -3212,9 +3280,10 @@ window.Chem = (() => {
   async function load() {
     if (!user) return;
     const [c, v] = await Promise.all([
-      db.from("dev_chemie").select("*").order("created_at", { ascending: false }),
-      db.from("dev_verbrauch").select("id, chemie_id, roll_id, menge, datum"),
+      offRead("dev_chemie", db.from("dev_chemie").select("*").order("created_at", { ascending: false })),
+      offRead("dev_verbrauch", db.from("dev_verbrauch").select("id, chemie_id, roll_id, menge, datum")),
     ]);
+    if (!v.error) v.data = Off.overlay("dev_verbrauch", v.data);   // noch nicht gesendeter Verbrauch zählt schon
     if (c.error || v.error) {
       ready = false; list = []; used = {}; uses = {};
       msg($("#ch-msg"), "Chemie konnte nicht geladen werden: " + (c.error || v.error).message, "err");
@@ -3433,9 +3502,10 @@ window.Chem = (() => {
     const rows = Object.entries(map).filter(([id, m]) => id && m > 0 && list.some((c) => c.id === id))
       .map(([chemie_id, menge]) => ({ chemie_id, menge, roll_id: rollId || null }));
     if (!rows.length) return null;
-    const { error } = await db.from("dev_verbrauch").insert(rows);
+    const { error } = await offWrite({ table: "dev_verbrauch", op: "insert", values: rows.map((x) => ({ id: Offline.uuid(), datum: today(), ...x })),
+      label: "Chemie-Verbrauch: " + rows.map((x) => `${label(list.find((c) => c.id === x.chemie_id))} −${num(x.menge)}`).join(", ") });
     await load();
-    return error ? error.message : null;
+    return error ? error.message : null;   // ohne Netz: null, der Verbrauch steht dann in der Warteschlange
   }
   return { load, list: () => list, active, label, rest, expired, book, unit, low, ART };
 })();
@@ -3581,7 +3651,7 @@ window.Chem = (() => {
   const pmsg = (t, k) => msg($("#dv-p-msg"), t, k);
   async function loadPresets() {
     if (!user) return;
-    const { data, error } = await db.from("dev_presets").select("*").order("name");
+    const { data, error } = await offRead("dev_presets", db.from("dev_presets").select("*").order("name"));
     if (error) { presets = []; pmsg("Rezepte konnten nicht geladen werden: " + error.message, "err"); }
     else presets = data || [];
     const cur = $("#dv-preset").value;
@@ -4037,11 +4107,13 @@ window.Chem = (() => {
     if (r) {
       if (line) patch.notes = (r.notes ? r.notes.trimEnd() + "\n" : "") + line;
       $("#dv-log").disabled = true;
-      const { error } = await db.from("rolls").update(patch).eq("id", id);
+      const { queued, error } = await offWrite({ table: "rolls", op: "update", values: patch, match: { id }, label: "Logbuch: " + rollLabel(r) });
       if (error) { $("#dv-log").disabled = false; msg($("#dv-end-msg"), "Eintragen fehlgeschlagen: " + error.message, "err"); return; }
       const cerr = await window.Chem?.book(chemToBook().map, id);
+      const later = queued || Off.state().pending > 0;
       closeRun(); rollId = ""; await loadAll(); showTab("rolls"); openRoll(id);
       msg($("#roll-err"), cerr ? "Ins Logbuch eingetragen, aber der Chemie-Verbrauch ließ sich nicht abziehen: " + cerr
+        : later ? "Offline – der Eintrag ist hier gespeichert und wird nachgereicht, sobald wieder Netz da ist."
         : "Ins Logbuch eingetragen. Randcode und Notizen kannst du hier ergänzen.", cerr ? "err" : "ok");
     } else {
       const cerr = await window.Chem?.book(chemToBook().map, null);
