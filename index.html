@@ -191,6 +191,8 @@
   dialog h2 { font-size: 2rem; margin-bottom: .5rem; }
   .dlg-actions { display: flex; gap: .5rem; justify-content: space-between; margin-top: 1.25rem; flex-wrap: wrap; }
   .dlg-actions .right { display: flex; gap: .5rem; }
+  .dev-later { border: 1px dashed var(--line); border-radius: 6px; padding: .7rem 1rem; margin: 1rem 0; }
+  .dev-later p { margin: 0 0 .5rem; }
   .dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
   .dlg-head #dev-roll { flex: none; margin-top: .45rem; white-space: nowrap; }
 
@@ -1151,7 +1153,11 @@
       </div>
     </fieldset>
 
-    <fieldset>
+    <div class="dev-later" id="dev-later">
+      <p class="hint" id="dev-later-txt"></p>
+      <button type="button" class="btn ghost small" id="dev-manual">Entwicklung von Hand eintragen</button>
+    </div>
+    <fieldset class="devbox">
       <legend>Entwicklung</legend>
       <div class="grid">
         <div><label for="f-devon">Entwickelt am</label><input id="f-devon" name="developed_on" type="date"></div>
@@ -1164,7 +1170,7 @@
       </div>
     </fieldset>
 
-    <fieldset>
+    <fieldset class="devbox">
       <legend>Stoppbad</legend>
       <div class="grid">
         <div><label for="f-stop">Stoppbad</label><input id="f-stop" name="stop_bath" placeholder="Ilfostop, Wasser …"></div>
@@ -1172,7 +1178,7 @@
       </div>
     </fieldset>
 
-    <fieldset>
+    <fieldset class="devbox">
       <legend>Fixierung</legend>
       <div class="grid">
         <div><label for="f-fix">Fixierer</label><input id="f-fix" name="fixer" placeholder="Ilford Rapid Fixer …"></div>
@@ -1182,7 +1188,7 @@
       </div>
     </fieldset>
 
-    <fieldset>
+    <fieldset class="devbox">
       <legend>Netzmittel</legend>
       <div class="grid">
         <div><label for="f-wet">Netzmittel</label><input id="f-wet" name="wetting_agent" placeholder="Photo-Flo, Adoflo, Ilfotol …"></div>
@@ -2539,6 +2545,7 @@ function openRoll(id) {
   msg($("#roll-err"), "", "err");
   $("#del-roll").classList.toggle("hidden", !r);
   $("#dev-roll").classList.toggle("hidden", !r || !["geladen", "belichtet"].includes(r.status));
+  devManual = false; devBoxSync();
   $("#photos-hint").classList.toggle("hidden", !!r);
   $("#photos-ui").classList.toggle("hidden", !r);
   $("#frames-hint").classList.toggle("hidden", !!r);
@@ -2559,6 +2566,22 @@ function openRoll(id) {
   if (r && r.status === "geladen") setTimeout(() => $("#frames-box").scrollIntoView({ block: "start" }), 50);
   if (r) { loadGallery(); loadFrames(); }
 }
+/* Entwicklungsblöcke nur zeigen, wenn der Film entwickelt ist (vorher trägt sie der Timer ein) */
+let devManual = false;
+function devBoxSync() {
+  const done = ["entwickelt", "gescannt"].includes($("#f-status").value), show = done || devManual;
+  document.querySelectorAll("#roll-form .devbox").forEach((f) => f.classList.toggle("hidden", !show));
+  $("#dev-later").classList.toggle("hidden", show);
+  if (show) return;
+  const r = editingId && rolls.find((x) => x.id === editingId);
+  const plan = [$("#f-dev").value, $("#f-dil").value, $("#f-time").value && $("#f-time").value + " min", $("#f-temp").value && $("#f-temp").value + " °C"].filter(Boolean).join(", ");
+  $("#dev-later-txt").textContent = (plan ? `Schon geplant: ${plan}. ` : "") +
+    (r ? "Entwickler, Stoppbad, Fixierer und Netzmittel trägt der Timer ein, wenn du oben auf „Entwickeln ⏱“ tippst."
+       : "Entwickler, Stoppbad, Fixierer und Netzmittel trägt später der Timer ein (Mein Archiv → Entwickeln).");
+}
+$("#f-status").addEventListener("change", devBoxSync);
+$("#dev-manual").onclick = () => { devManual = true; devBoxSync(); $("#f-devon").focus(); };
+
 /* Entwickler-Vorschlag: niemals automatisch speichern oder auswählen. */
 const developerCatalog = [
   { name: "ADOX Adonal", process: "sw" },
@@ -3500,7 +3523,7 @@ $("#cams").onclick = async (e) => {
     } else {
       closeRun(); showTab("rolls"); openRoll(null);
       for (const [k, v] of Object.entries({ ...patch, ...(line ? { notes: line } : {}) })) { const el = form.elements[k]; if (el) el.value = v; }
-      autoGrow($("#f-notes"));
+      autoGrow($("#f-notes")); devBoxSync();
       msg($("#roll-err"), "Trage noch den Filmnamen ein und speichere.", "ok");
     }
   }
