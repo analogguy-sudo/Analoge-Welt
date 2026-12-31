@@ -757,7 +757,12 @@
         </div>
         <div class="msg" id="dv-p-msg" role="status"></div>
       </section>
-      <div class="dv-go"><button type="button" class="btn ghost" id="dv-sound">Töne anhören</button></div>
+      <section class="calc-box">
+        <h3>Signale</h3>
+        <div class="grid"><div class="wide"><label for="dv-voice">Was soll der Timer hören lassen?</label>
+          <select id="dv-voice"><option value="beides">Ansagen und Countdown-Töne</option><option value="stimme">Nur Ansagen</option><option value="ton">Nur Töne</option></select></div></div>
+        <div class="ch-act"><button type="button" class="btn ghost small" id="dv-sound">Signale anhören</button></div>
+      </section>
       </details>
       <p class="hint">Der Bildschirm bleibt an, solange der Timer läuft. Die Signale klingen auch, wenn das iPhone auf lautlos steht; die Lautstärke regelst du mit den Tasten. Tippen irgendwo auf die große Fläche startet den nächsten Schritt.</p>
     </div>
@@ -3578,7 +3583,7 @@ window.Chem = (() => {
 /* ---------- Entwickeln: Timer mit Schritten, Kippen, Push/Pull- und Temperatur-Ausgleich ---------- */
 (() => {
   const D = window.DevTimer;
-  const LS_SETUP = "devSetup", LS_RUN = "devRun", LS_RED = "devRed";
+  const LS_SETUP = "devSetup", LS_RUN = "devRun", LS_RED = "devRed", LS_VOICE = "devVoice";
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const num = (x, d = 2) => (+x).toLocaleString("de-DE", { maximumFractionDigits: d });
   const norm = (s) => String(s || "").trim().toLocaleLowerCase("de");
@@ -3892,6 +3897,7 @@ window.Chem = (() => {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state !== "running") ac.resume();   // auch „interrupted“ (nach Sperre oder Anruf)
       const o = ac.createOscillator(), g = ac.createGain(); g.gain.value = 0; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .01);
+      loadVoice();
     } catch {}
   }
   // Signale: weiche Glocken- und Holzklänge, je Ereignis eine eigene kleine Melodie
@@ -3910,7 +3916,7 @@ window.Chem = (() => {
     off: [[1175, .12, "bell", .6, 1], [784, .1, "bell", 1, 1]],                            // Belichtung: Lampe aus
     end: [[523, .15, "bell", 1, .8], [659, .15, "bell", 1, .8], [784, .15, "bell", 1, .8], [1047, .1, "bell", 2.2, 1]],   // Akkord: fertig
   };
-  const VIBRATE = { start: 60, pip: 25, agiPip: 25, agiOn: [200, 80, 300], agiOff: 120, warn: [80, 120, 80], tick: 40, tickLast: 120, off: [300], over: [400, 150, 400, 150, 600], end: [200, 100, 200, 100, 500] };
+  const VIBRATE = { start: 60, bald: 40, pip: 25, agiPip: 25, agiOn: [200, 80, 300], agiOff: 120, warn: [80, 120, 80], tick: 40, tickLast: 120, off: [300], over: [400, 150, 400, 150, 600], end: [200, 100, 200, 100, 500] };
   let out = null;
   function note(freq, t, kind, ring, vol) {
     // Glocke: Grundton plus leise Obertöne, die schneller verklingen. Holz: kurzer Ton mit kleinem Tonhöhen-Fall.
@@ -3925,19 +3931,59 @@ window.Chem = (() => {
       o.connect(g).connect(out); o.start(t); o.stop(end + .02);
     }
   }
+  function master() {   // sanfter Kompressor: lauter, ohne zu verzerren
+    if (!out) {
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = .003; comp.release.value = .2;
+      out = ac.createGain(); out.gain.value = 1; out.connect(comp).connect(ac.destination);
+    }
+    return out;
+  }
   function signal(name) {
     try {
       if (ac) {
         if (ac.state !== "running") ac.resume();
-        if (!out) {   // sanfter Kompressor: lauter, ohne zu verzerren
-          const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = .003; comp.release.value = .2;
-          out = ac.createGain(); out.gain.value = 1; out.connect(comp).connect(ac.destination);
-        }
+        master();
         let t = ac.currentTime + .02;
         for (const [freq, step, kind, ring, vol] of SIGNALS[name]) { note(freq, t, kind, ring, vol); t += step; }
       }
     } catch {}
-    try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(VIBRATE[name]); } catch {}
+    buzz(name);
+  }
+  /* Ansagen (eigene Aufnahme): alle Sätze in einer Datei, je [Beginn, Dauer] in Sekunden. Nur im Film-Timer.
+     Sie ersetzen den Ton des Ereignisses; Countdown, Start und Schlussakkord bleiben Töne. */
+  const VOICE_FILE = "ansagen.m4a?v=1";
+  const CLIPS = { bald: [.15, 1.34], kippen: [1.74, .66], stopp: [2.65, .71], zehn: [3.61, 1.79], ausgiessen: [5.65, 1.12],
+    dev: [7.02, 2.24], stop: [9.51, 2.12], fix: [11.88, 2], wash: [14.13, 2.02], wet: [16.4, 2.06], ende: [18.71, 2.95] };
+  const COUNT = ["pip", "agiPip", "tick", "tickLast"];   // reine Zähltöne: entfallen bei „Nur Ansagen“
+  let voice = ["beides", "stimme", "ton"].includes(localStorage.getItem(LS_VOICE)) ? localStorage.getItem(LS_VOICE) : "beides";
+  let voiceBuf = null, voiceLoad = null, voiceSrc = [];
+  $("#dv-voice").value = voice;
+  $("#dv-voice").onchange = (e) => { voice = e.target.value; localStorage.setItem(LS_VOICE, voice); if (voice === "ton") hush(); };
+  function loadVoice() {
+    if (voiceBuf || voice === "ton" || !ac) return Promise.resolve();
+    return voiceLoad ||= fetch(VOICE_FILE).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((b) => ac.decodeAudioData(b)).then((b) => { voiceBuf = b; }).catch(() => {}).finally(() => { voiceLoad = null; });
+  }
+  function hush() { voiceSrc.forEach((x) => { try { x.stop(); } catch {} }); voiceSrc = []; }
+  function say(keys) {
+    try {
+      if (ac.state !== "running") ac.resume();
+      hush();   // nie zwei Ansagen übereinander
+      let t = ac.currentTime + .02;
+      for (const k of keys) {
+        const c = CLIPS[k]; if (!c) continue;
+        const src = ac.createBufferSource(); src.buffer = voiceBuf; src.connect(master());
+        src.start(t, c[0] - .03, c[1] + .12); voiceSrc.push(src); t += c[1] + .25;
+      }
+    } catch {}
+  }
+  const buzz = (name) => { try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(VIBRATE[name]); } catch {} };
+  // Film-Timer: Ansage, wenn gewünscht und geladen, sonst der Ton. „bald“ gibt es nur als Ansage.
+  function cue(name, keys) {
+    const talk = run && !run.kind && voice !== "ton" && voiceBuf && ac;
+    if (talk && keys) { say(keys); buzz(name); }
+    else if (talk && voice === "stimme" && COUNT.includes(name)) buzz(name);
+    else if (SIGNALS[name]) signal(name);
   }
   // Bildschirm an lassen: Wake Lock (https, iOS 16.4+). Zusätzlich läuft ein winziges schwarzes Video in Schleife,
   // denn solange ein Video spielt, sperrt das iPhone nicht (hilft bei älterem iOS, in der Home-Bildschirm-App und ohne https).
@@ -3992,7 +4038,24 @@ window.Chem = (() => {
     for (const [n, label] of list) { b.textContent = label; signal(n); await new Promise((r) => setTimeout(r, ["pip", "agiPip", "tick", "tickLast"].includes(n) ? 1000 : SIGNALS[n].reduce((a, x) => a + x[1] * 1000, 0) + SIGNALS[n].at(-1)[3] * 1000 + 300)); }
     b.textContent = label0; b.disabled = false;
   }
-  $("#dv-sound").onclick = () => playAll($("#dv-sound"));
+  // Film-Timer: je nach Einstellung Ansagen, Töne oder beides vorspielen
+  async function playFilm(b) {
+    unlockAudio(); b.disabled = true; const label0 = b.textContent;
+    await loadVoice();
+    b.disabled = false;
+    if (voice === "ton" || !voiceBuf) return playAll(b);
+    const tones = voice === "beides";
+    const list = [["Gleich kippen", ["bald"]], tones && ["3 … 2 … 1", null, "pip"], ["Kippen", ["kippen"]], tones && ["3 … 2 … 1", null, "agiPip"], ["Stopp", ["stopp"]], ["Noch zehn Sekunden", ["zehn"]],
+      tones && ["3 … 2 … 1", null, "tick"], ...[["dev", "Entwickler"], ["stop", "Stoppbad"], ["fix", "Fixierer"], ["wash", "Wässern"], ["wet", "Netzmittel"]].map(([k, n]) => ["Ausgießen, dann " + n, ["ausgiessen", k]]), ["Fertig", ["ende"]]].filter(Boolean);
+    b.disabled = true;
+    for (const [label, keys, tone] of list) {
+      b.textContent = label;
+      if (keys) { say(keys); await new Promise((r) => setTimeout(r, keys.reduce((x, k) => x + CLIPS[k][1] + .25, .4) * 1000)); }
+      else for (let i = 0; i < 3; i++) { signal(tone === "tick" && i === 2 ? "tickLast" : tone); await new Promise((r) => setTimeout(r, 1000)); }
+    }
+    b.textContent = label0; b.disabled = false;
+  }
+  $("#dv-sound").onclick = () => playFilm($("#dv-sound"));
   $("#dv-redtoggle").onclick = () => setRed(!red);
 
   $("#dv-start").onclick = () => {
@@ -4018,7 +4081,7 @@ window.Chem = (() => {
     $("#dv-tap").focus({ preventScroll: true });
   }
   function closeRun() {
-    clearInterval(timer); timer = null; run = null; persist();
+    clearInterval(timer); timer = null; run = null; persist(); hush();
     R.classList.add("hidden"); document.body.style.overflow = "";
     if (meta) meta.content = metaColor;
     try { keepAlive?.pause(); } catch {}
@@ -4087,7 +4150,7 @@ window.Chem = (() => {
       agiBox.textContent = ""; agiBox.classList.remove("now");
       $("#dv-cue").textContent = run.kind === "bath" ? (next ? `Abtropfen lassen, dann tippen: weiter mit ${next.name}` : "Fertig, tippen")
         : next ? `Ausgießen, dann tippen: weiter mit ${next.name}` : "Fertig, tippen";
-      if (!last.over) { last.over = true; if (!force || left > -2) { signal("over"); R.classList.remove("flash"); void R.offsetWidth; R.classList.add("flash"); } }
+      if (!last.over) { last.over = true; if (!force || left > -2) { cue("over", next ? ["ausgiessen", next.key] : ["ende"]); R.classList.remove("flash"); void R.offsetWidth; R.classList.add("flash"); } }
       return;
     }
     $("#dv-clock").textContent = D.formatMinSec(left);
@@ -4103,15 +4166,16 @@ window.Chem = (() => {
     // Signale nur bei echten Wechseln (nicht beim Neuladen der Seite)
     const key = a.active ? "a" + a.n : "w";
     if (last.i === run.i && run.phase === "run") {
-      if (key !== last.key && a.active) signal("agiOn");
-      else if (key !== last.key && last.key?.startsWith("a")) signal("agiOff");
-      if (left <= 10 && left > 5 && !last.warn && st.sec > 20) signal("warn");
+      if (key !== last.key && a.active) cue("agiOn", ["kippen"]);
+      else if (key !== last.key && last.key?.startsWith("a")) cue("agiOff", ["stopp"]);
+      if (left <= 10 && left > 5 && !last.warn && st.sec > 20) cue("warn", ["zehn"]);
       // Countdown: die letzten 5 Sekunden piepen, die letzte höher; 3 s vor Beginn und vor Ende des Kippens je ein Tock pro Sekunde
       if (sLeft <= 5 && sLeft >= 1 && last.s != null && sLeft !== last.s) {
-        signal(sLeft === 1 ? "tickLast" : "tick");
+        cue(sLeft === 1 ? "tickLast" : "tick");
         const c = $("#dv-clock"); c.classList.remove("pulse"); void c.offsetWidth; c.classList.add("pulse");
-      } else if (sAgi != null && sAgi <= 3 && sAgi >= 1 && last.sa != null && sAgi !== last.sa && sLeft > 5) signal("pip");
-      else if (sOff != null && sOff <= 3 && sOff >= 1 && last.so != null && sOff !== last.so && sLeft > 5) signal("agiPip");
+      } else if (sAgi != null && sAgi <= 3 && sAgi >= 1 && last.sa != null && sAgi !== last.sa && sLeft > 5) cue("pip");
+      else if (sAgi === 5 && last.sa === 6 && sLeft > 12) cue("bald", ["bald"]);   // vor den drei Klacks
+      else if (sOff != null && sOff <= 3 && sOff >= 1 && last.so != null && sOff !== last.so && sLeft > 5) cue("agiPip");
     }
     last = { i: run.i, key, warn: left <= 10, over: false, s: run.phase === "run" ? sLeft : null, sa: run.phase === "run" ? sAgi : null, so: run.phase === "run" ? sOff : null };
   }
